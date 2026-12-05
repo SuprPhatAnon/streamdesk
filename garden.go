@@ -267,7 +267,11 @@ func (a *App) gardenViewLocked(now time.Time) GardenView {
 		members = append(members, a.gardenStreamerMemberLocked())
 		view.ExpiresAt = now.Add(15 * time.Second)
 	}
-	for id, m := range a.garden.Members {
+	pairedMembers := a.gardenMembersWithRoyalPairLocked(now)
+	if len(members) > 0 {
+		members[0] = pairedMembers[streamerID]
+	}
+	for id, m := range pairedMembers {
 		if !current || a.isGardenStreamer(id) {
 			continue
 		}
@@ -294,7 +298,7 @@ func (a *App) gardenViewLocked(now time.Time) GardenView {
 			plant.Character = "legend"
 			plant.Image = legend.Image
 		}
-		if partner, ok := a.garden.Members[m.Partner]; ok && !partner.Left && partner.Partner == m.ID && (a.gardenActive[partner.ID].After(now) || a.isGardenStreamer(partner.ID)) {
+		if partner, ok := pairedMembers[m.Partner]; ok && !partner.Left && partner.Partner == m.ID && (a.gardenActive[partner.ID].After(now) || a.isGardenStreamer(partner.ID)) {
 			plant.Partner = m.Partner
 		}
 		if m.Action.Ends.After(now) {
@@ -406,6 +410,13 @@ func (a *App) previewGarden(w http.ResponseWriter, r *http.Request) {
 
 	if a.isGardenStreamer(a.channelID) {
 		view.Plants = append(view.Plants, GardenPlant{ID: streamerID, Name: a.streamerName(), Tier: "legend", Character: "legend", Image: streamerGardenImage, Pinned: true})
+		for i := range view.Plants {
+			if view.Plants[i].ID == "kiwibern27" {
+				view.Plants[i].Partner = streamerID
+				view.Plants[len(view.Plants)-1].Partner = view.Plants[i].ID
+				break
+			}
+		}
 	}
 	a.broadcastLocked("gardenPreview", view)
 	respond(w, map[string]bool{"ok": true})
@@ -453,4 +464,41 @@ func (a *App) gardenStreamerMemberLocked() GardenMember {
 	m.Login = streamerLogin
 	m.Left = false
 	return m
+}
+
+// Identity comes from Twitch's authenticated login, never the display name.
+func (a *App) gardenRoyalPartnerLocked(now time.Time) string {
+	if !a.isGardenStreamer(a.channelID) || a.garden.ChannelID != a.channelID || a.garden.StreamID != a.commandCounts.StreamID {
+		return ""
+	}
+	for id, m := range a.garden.Members {
+		if strings.EqualFold(m.Login, "kiwibern27") && !m.Left && a.gardenActive[id].After(now) {
+			return id
+		}
+	}
+	return ""
+}
+
+// Derive the automatic pair for both snapshots and commands, without writing on reads.
+func (a *App) gardenMembersWithRoyalPairLocked(now time.Time) map[string]GardenMember {
+	members := maps.Clone(a.garden.Members)
+	if members == nil {
+		members = map[string]GardenMember{}
+	}
+	if !a.isGardenStreamer(a.channelID) {
+		return members
+	}
+	members[streamerID] = a.gardenStreamerMemberLocked()
+	kiwi := a.gardenRoyalPartnerLocked(now)
+	if kiwi == "" || (members[streamerID].Partner == kiwi && members[kiwi].Partner == streamerID) {
+		return members
+	}
+	separateGarden(members, streamerID)
+	separateGarden(members, kiwi)
+	host, queen := members[streamerID], members[kiwi]
+	host.Partner = kiwi
+	queen.Partner = streamerID
+	members[streamerID] = host
+	members[kiwi] = queen
+	return members
 }

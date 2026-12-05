@@ -27,7 +27,14 @@
  }
  function reset(m){m.action=partner(m)?'paired':'roam';m.target=null;m.elapsed=0;m.heart.hidden=true;m.node.style.zIndex='';}
  function release(m){if(m.partner){const other=m.partner;m.partner=null;other.partner=null;other.leader=null;reset(other);}m.leader=null;reset(m);}
+ function royalPair(){
+  const host=[...members.values()].find(m=>m.pinned),queen=[...members.values()].find(m=>m.name.toLowerCase()==='kiwibern27');
+  if(!host||!queen)return null;
+  if(host.partner!==queen||queen.partner!==host){release(host);release(queen);host.partner=queen;queen.partner=host;queen.leader=host;queen.offset=(host.size+queen.size)*.22*Math.min(bounds(host).scale,bounds(queen).scale);reset(host);reset(queen)}
+  return {host,queen};
+ }
  function command(value){
+  royalPair();
   const id=Number($('command-member').value),m=members.get(id)||departed.get(id);
   if(!m){$('status').textContent='Add a member first.';return;}
   const match=value.trim().match(/^!(dance|leave|rejoin|change|hug|together|jail|adjail)(?:\s+(.+))?$/i);
@@ -70,6 +77,7 @@
    if(action==='together'&&target.partner&&target.partner!==m){$('status').textContent='That member is already together with someone. They can use !together to separate first.';return;}
   }
   if(action==='together'){
+   const royals=royalPair();if(royals&&[m,target].some(p=>p===royals.host||p===royals.queen)){$('status').textContent='PhatAnon and KiwiBern27 automatically stay together while both are present.';return;}
    if(jailed(m)||jailed(m.partner)||jailed(target)){$('status').textContent='Your pairing is saved during jail. Wait until both sentences end to change partners.';return;}
    const previous=m.partner;
    if(!name&&!previous){$('status').textContent='Use !together Name to pair with someone.';return;}
@@ -154,6 +162,7 @@
   m.sprite.style.transform=`scale(${(sx*facing).toFixed(4)},${sy.toFixed(4)})`;
  }
  function frame(now){
+  royalPair();
   $('ad-state').textContent=adUntil>Date.now()+clockOffset?'Simulated ad break: '+gardenCommon.remaining(adUntil,Date.now()+clockOffset):'No simulated ad break';
   const dt=paused?0:last?Math.min((now-last)/1000,.05):0;last=now;
   for(const m of members.values())advance(m,dt);

@@ -37,7 +37,8 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 	if !a.gardenChatEligible(e) || !a.commandCounts.Live || a.streamError != "" || a.streamChecked.IsZero() || now.Sub(a.streamChecked) > 45*time.Second || a.garden.StreamID != a.commandCounts.StreamID || a.garden.ChannelID != a.channelID {
 		return true, nil
 	}
-	m, ok := a.garden.Members[e.ChatterID]
+	effectiveMembers := a.gardenMembersWithRoyalPairLocked(now)
+	m, ok := effectiveMembers[e.ChatterID]
 	if !ok {
 		return true, nil
 	}
@@ -78,10 +79,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		return reject("You are already in the garden.")
 	}
 	next := a.garden
-	next.Members = maps.Clone(next.Members)
-	if a.isGardenStreamer(a.channelID) {
-		next.Members[streamerID] = a.gardenStreamerMemberLocked()
-	}
+	next.Members = effectiveMembers
 	var reply string
 	switch command {
 	case "!jail", "!adjail":
@@ -192,6 +190,9 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 			return reject("You cannot cross the jail fence. Wait until you are in the same area.")
 		}
 		if command == "!together" {
+			if kiwi := a.gardenRoyalPartnerLocked(now); kiwi != "" && (m.ID == streamerID || m.ID == kiwi || target.ID == streamerID || target.ID == kiwi) {
+				return reject("PhatAnon and KiwiBern27 automatically stay together while both are present.")
+			}
 			if m.JailUntil.After(now) || next.Members[m.Partner].JailUntil.After(now) || target.JailUntil.After(now) {
 				return reject("Your pairing is saved during jail. Wait until both sentences end to change partners.")
 			}

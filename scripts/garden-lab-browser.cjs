@@ -135,6 +135,13 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.jailed==='false');
   await page.getByLabel('Simulated ad duration (seconds)',{exact:true}).fill('90');await page.getByRole('button',{name:'Start simulated ad break',exact:true}).click();
   await send('BerryNice','!jail');await send('BerryNice','!adjail');assert.match(await berry.locator('.garden-sentence').textContent(),/^(4:|5:)/,'ad jail must not shorten jail');
+  await page.getByRole('button',{name:'Start new simulated stream',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('[data-name="PhatAnon"]').dataset.partner==='KiwiBern27');
+  await send('KiwiBern27','!together');assert.match(await page.locator('#status').textContent(),/automatically stay together/);
+  await send('BerryNice','!jail KiwiBern27');await page.waitForFunction(()=>document.querySelector('[data-name="PhatAnon"]').dataset.partner==='');
+  await send('BerryNice','!jail PhatAnon');await page.waitForFunction(()=>document.querySelector('[data-name="PhatAnon"]').dataset.partner==='KiwiBern27');
+  await send('KiwiBern27','!leave');await page.waitForFunction(()=>document.querySelector('[data-name="PhatAnon"]').dataset.partner==='');
+  await send('KiwiBern27 (left)','!rejoin');await page.waitForFunction(()=>document.querySelector('[data-name="PhatAnon"]').dataset.partner==='KiwiBern27');
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.getByRole('button',{name:'Resume motion',exact:true}).waitFor();
   assert.equal(requests.some(url=>/\/api\/|\/ws(?:\?|$)|twitch/.test(url)),false,'prototype contacted live APIs');
   assert.deepEqual(errors,[]);
