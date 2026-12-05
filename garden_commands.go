@@ -79,6 +79,9 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 	}
 	next := a.garden
 	next.Members = maps.Clone(next.Members)
+	if a.isGardenStreamer(a.channelID) {
+		next.Members[streamerID] = a.gardenStreamerMemberLocked()
+	}
 	var reply string
 	switch command {
 	case "!jail", "!adjail":
@@ -86,7 +89,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		if arg != "" {
 			matches := 0
 			for _, other := range next.Members {
-				if !other.Left && a.gardenActive[other.ID].After(now) && (strings.EqualFold(other.Login, arg) || strings.EqualFold(other.Name, arg)) {
+				if !other.Left && (a.gardenActive[other.ID].After(now) || a.isGardenStreamer(other.ID)) && (strings.EqualFold(other.Login, arg) || strings.EqualFold(other.Name, arg)) {
 					target = other
 					matches++
 				}
@@ -95,7 +98,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 				return reject("Choose a present garden member: !jail <name>, or !jail for yourself.")
 			}
 		}
-		if target.Left || !a.gardenActive[target.ID].After(now) {
+		if target.Left || (!a.gardenActive[target.ID].After(now) && !a.isGardenStreamer(target.ID)) {
 			return reject("That member must rejoin the garden first.")
 		}
 		extended := target.JailUntil.After(now)
@@ -130,6 +133,9 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		seconds := int(target.JailUntil.Sub(now).Seconds() + .999)
 		reply = strings.NewReplacer("{user}", target.Name, "{remaining}", fmt.Sprintf("%d:%02d", seconds/60, seconds%60)).Replace(message)
 	case "!leave":
+		if a.isGardenStreamer(m.ID) {
+			return reject("PhatAnon always stays in the garden while live.")
+		}
 		separateGarden(next.Members, m.ID)
 		m = next.Members[m.ID]
 		m.Left = true
@@ -171,7 +177,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		if arg != "" {
 			matches := 0
 			for _, other := range next.Members {
-				if !other.Left && a.gardenActive[other.ID].After(now) && (strings.EqualFold(other.Login, arg) || strings.EqualFold(other.Name, arg)) {
+				if !other.Left && (a.gardenActive[other.ID].After(now) || a.isGardenStreamer(other.ID)) && (strings.EqualFold(other.Login, arg) || strings.EqualFold(other.Name, arg)) {
 					target = other
 					matches++
 				}

@@ -11,7 +11,7 @@ const chatGarden=(()=>{
  jail.className='garden-jail';jail.setAttribute('aria-label','Garden jail');const jailSign=document.createElement('span');jailSign.textContent='JAIL';jail.append(jailSign);
  root.replaceChildren(jail,bed,soil,sign);
  const hash=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return h};
- const picture=(file,cls)=>{const img=document.createElement('img');img.className=cls;img.alt='';img.src=file.startsWith('/garden-images/')?file:art+file;return img};
+ const picture=(file,cls)=>{const img=document.createElement('img');img.className=cls;img.alt='';img.src=file.startsWith('/garden-images/')||file==='/static/garden-lab-assets/phatanon-king-v1.png'?file:art+file;return img};
  function create(person){
   const node=document.createElement('div'),sprite=document.createElement('div'),label=document.createElement('span'),heart=document.createElement('span'),sentence=document.createElement('span');
   node.className='garden-member';node.dataset.id=person.id;sprite.className='garden-sprite';label.className='garden-name';heart.className='garden-heart';heart.textContent='♥';heart.hidden=true;heart.setAttribute('aria-label','Hug');sentence.className='garden-sentence';sentence.hidden=true;node.append(sprite,label,sentence,heart);bed.append(node);
@@ -35,7 +35,7 @@ const chatGarden=(()=>{
   ground=Math.ceil(soil.getBoundingClientRect().height);root.style.setProperty('--garden-ground-height',ground+'px');
   const factor=Math.min(config.scale/100,Math.max(.25,(innerHeight-ground-60)/99));
   root.style.height=`${99*factor+ground+60}px`;
-  const pages=[[]];for(const group of groups(people)){if(pages.at(-1).length+group.length>60)pages.push([]);pages.at(-1).push(...group)}
+  const grouped=groups(people),pinned=grouped.filter(group=>group.some(p=>p.pinned)).flat(),pages=[[...pinned]];for(const group of grouped.filter(group=>!group.some(p=>p.pinned))){if(pages.at(-1).length+group.length>60)pages.push([...pinned]);pages.at(-1).push(...group)}
   const selected=pages[page%pages.length],ids=new Set(selected.map(p=>p.id));
   for(const [id,m]of members)if(!ids.has(id)){m.node.remove();members.delete(id)}
   for(const person of selected){
@@ -43,7 +43,7 @@ const chatGarden=(()=>{
    const tier=Object.hasOwn(sizes,person.tier)?person.tier:'chat',character=tier==='legend'?'kiwi':types.includes(person.character)?person.character:types[hash(person.id)%6];
    m.size=sizes[tier]*factor;m.node.style.width=m.node.style.height=m.size+'px';m.node.dataset.character=character;m.node.dataset.tier=tier;
    m.label.textContent=person.name;m.label.hidden=!config.names&&!jailed(m);m.node.setAttribute('aria-label',person.name+', '+tier);
-   const custom=tier==='legend'&&/^\/garden-images\/[a-f0-9]{64}\.png$/.test(person.image||'')?person.image:null;
+   const custom=tier==='legend'&&(/^\/garden-images\/[a-f0-9]{64}\.png$/.test(person.image||'')||person.image==='/static/garden-lab-assets/phatanon-king-v1.png')?person.image:null;
    const visual=JSON.stringify([character,tier,person.vip,person.moderator,custom]);
    if(m.visual!==visual){m.visual=visual;m.sprite.replaceChildren();if(tier!=='legend'&&person.vip)m.sprite.append(picture('wings-v1.png','garden-wings'));m.sprite.append(picture(custom||(character==='kiwi'?'kiwi-queen-v1.png':character+'-v2.png'),'garden-body'));if(tier!=='legend'&&person.moderator)m.sprite.append(picture('mallet-v1.png','garden-mallet'))}
   }

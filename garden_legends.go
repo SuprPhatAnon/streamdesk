@@ -56,6 +56,9 @@ func (a *App) loadGardenLegends() error {
 	return nil
 }
 func (a *App) gardenLegend(m GardenMember) (GardenLegend, bool) {
+	if a.isGardenStreamer(m.ID) {
+		return GardenLegend{Login: streamerLogin, Image: streamerGardenImage}, true
+	}
 	legend, ok := a.gardenLegends[strings.ToLower(m.Login)]
 	return legend, ok
 }

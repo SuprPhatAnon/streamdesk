@@ -94,6 +94,7 @@ type GardenState struct {
 	Members   map[string]GardenMember `json:"members"`
 }
 type GardenPlant struct {
+	Pinned    bool          `json:"pinned,omitempty"`
 	JailUntil *time.Time    `json:"jailUntil,omitempty"`
 	ID        string        `json:"id"`
 	Name      string        `json:"name"`
@@ -211,7 +212,7 @@ func (a *App) captureGardenLocked(e TwitchEvent, now time.Time) error {
 	if name == "" {
 		name = "Chatter"
 	}
-	if !exists || member.VIP != vip || member.Name != name || member.Moderator != moderator || member.Subscriber != subscriber || member.Login != e.ChatterLogin {
+	if !exists || member.VIP != vip || member.Name != name || member.Moderator != moderator || member.Subscriber != subscriber || member.Login != e.ChatterLogin || (a.isGardenStreamer(e.ChatterID) && member.Left) {
 		if !exists && len(next.Members) >= 10000 {
 			return nil
 		}
@@ -223,6 +224,9 @@ func (a *App) captureGardenLocked(e TwitchEvent, now time.Time) error {
 			next.Choices = maps.Clone(next.Choices)
 			choice.Login = e.ChatterLogin
 			next.Choices[e.ChatterID] = choice
+		}
+		if a.isGardenStreamer(e.ChatterID) {
+			member.Left = false
 		}
 		member.Name, member.VIP = name, vip
 		member.Login, member.Moderator, member.Subscriber = e.ChatterLogin, moderator, subscriber
@@ -254,11 +258,19 @@ func (a *App) gardenPresenceLocked(present map[string]bool, now time.Time) {
 }
 func (a *App) gardenViewLocked(now time.Time) GardenView {
 	view := GardenView{Plants: []GardenPlant{}, ExpiresAt: now}
-	if !gardenConfig(a.settings.Garden).Enabled || !a.commandCounts.Live || a.garden.StreamID != a.commandCounts.StreamID || a.garden.ChannelID != a.channelID || (a.chatMode.Known && !a.chatMode.Live) {
+	if !gardenConfig(a.settings.Garden).Enabled || !a.commandCounts.Live || (a.chatMode.Known && !a.chatMode.Live) {
 		return view
 	}
 	members := []GardenMember{}
+	current := a.garden.StreamID == a.commandCounts.StreamID && a.garden.ChannelID == a.channelID
+	if a.isGardenStreamer(a.channelID) && a.streamError == "" && !a.streamChecked.IsZero() && now.Sub(a.streamChecked) <= 45*time.Second {
+		members = append(members, a.gardenStreamerMemberLocked())
+		view.ExpiresAt = now.Add(15 * time.Second)
+	}
 	for id, m := range a.garden.Members {
+		if !current || a.isGardenStreamer(id) {
+			continue
+		}
 		if !m.Left && a.gardenActive[id].After(now) {
 			members = append(members, m)
 			if a.gardenActive[id].After(view.ExpiresAt) {
@@ -273,7 +285,7 @@ func (a *App) gardenViewLocked(now time.Time) GardenView {
 		return members[i].Joined.Before(members[j].Joined)
 	})
 	for _, m := range members {
-		plant := GardenPlant{ID: m.ID, Name: m.Name, VIP: m.VIP, Moderator: m.Moderator, Tier: a.gardenTier(m), Character: gardenCharacter(m)}
+		plant := GardenPlant{Pinned: a.isGardenStreamer(m.ID), ID: m.ID, Name: m.Name, VIP: m.VIP, Moderator: m.Moderator, Tier: a.gardenTier(m), Character: gardenCharacter(m)}
 		if m.JailUntil.After(now) {
 			until := m.JailUntil
 			plant.JailUntil = &until
@@ -282,7 +294,7 @@ func (a *App) gardenViewLocked(now time.Time) GardenView {
 			plant.Character = "legend"
 			plant.Image = legend.Image
 		}
-		if partner, ok := a.garden.Members[m.Partner]; ok && !partner.Left && partner.Partner == m.ID && a.gardenActive[partner.ID].After(now) {
+		if partner, ok := a.garden.Members[m.Partner]; ok && !partner.Left && partner.Partner == m.ID && (a.gardenActive[partner.ID].After(now) || a.isGardenStreamer(partner.ID)) {
 			plant.Partner = m.Partner
 		}
 		if m.Action.Ends.After(now) {
@@ -369,6 +381,9 @@ func (a *App) runGarden(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			a.mu.Lock()
+			a.broadcastLocked("garden", a.gardenViewLocked(time.Now()))
+			a.mu.Unlock()
 			c, cancel := context.WithTimeout(ctx, 8*time.Second)
 			a.refreshGardenFollowers(c)
 			cancel()
@@ -383,9 +398,15 @@ func (a *App) previewGarden(w http.ResponseWriter, r *http.Request) {
 		view.Plants = append(view.Plants, GardenPlant{ID: name, Name: name, Tier: []string{"chat", "follower", "sub"}[i], Character: []string{"strawberry", "cucumber", "carrot"}[i], VIP: i == 1, Moderator: i == 2})
 	}
 	for _, legend := range a.legendListLocked() {
+		if a.isGardenStreamer(a.channelID) && legend.Login == a.channelLogin {
+			continue
+		}
 		view.Plants = append(view.Plants, GardenPlant{ID: legend.Login, Name: legend.Login, Tier: "legend", Character: "legend", Image: legend.Image})
 	}
 
+	if a.isGardenStreamer(a.channelID) {
+		view.Plants = append(view.Plants, GardenPlant{ID: streamerID, Name: a.streamerName(), Tier: "legend", Character: "legend", Image: streamerGardenImage, Pinned: true})
+	}
 	a.broadcastLocked("gardenPreview", view)
 	respond(w, map[string]bool{"ok": true})
 }
@@ -416,4 +437,20 @@ func (a *App) gardenRoleEventLocked(kind string, e TwitchEvent, now time.Time) e
 	a.garden = next
 	a.broadcastLocked("garden", a.gardenViewLocked(now))
 	return nil
+}
+
+const streamerGardenImage = "/static/garden-lab-assets/phatanon-king-v1.png"
+
+func (a *App) isGardenStreamer(id string) bool { return a.channelID == streamerID && id == streamerID }
+func (a *App) gardenStreamerMemberLocked() GardenMember {
+	m := GardenMember{ID: streamerID, Login: streamerLogin, Name: a.streamerName(), Moderator: true}
+	if a.garden.ChannelID == a.channelID && a.garden.StreamID == a.commandCounts.StreamID {
+		if stored, ok := a.garden.Members[streamerID]; ok {
+			m = stored
+		}
+	}
+	m.Name = a.streamerName()
+	m.Login = streamerLogin
+	m.Left = false
+	return m
 }

@@ -103,6 +103,12 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await obs.waitForFunction(()=>document.querySelector('[data-id="ja"]').dataset.jailed==='false');
  assert.equal(await obs.locator('[data-id="ja"]').getAttribute('data-partner'),'jb');
  assert.equal(await obs.locator('[data-id="ja"] .garden-sentence').isVisible(),false);
+ // The streamer (and saved partner) stay visible on every page.
+ await obs.evaluate(()=>{chatGarden.configure({enabled:true,width:100,scale:100,pageSeconds:5},true);chatGarden.update({expiresAt:new Date(Date.now()+60000).toISOString(),plants:[{id:'host',name:'PhatAnon',pinned:true,tier:'legend',image:'/static/garden-lab-assets/phatanon-king-v1.png',partner:'guest'}, {id:'guest',name:'Partner',tier:'chat',partner:'host'},...Array.from({length:65},(_,i)=>({id:'crowd'+i,name:'Crowd'+i,tier:'chat'}))]})});
+ await obs.locator('[data-id="host"] .garden-body').waitFor();await obs.waitForFunction(()=>document.querySelector('[data-id="host"] .garden-body').naturalWidth>0);
+ assert.match(await obs.locator('[data-id="host"] .garden-body').getAttribute('src'),/phatanon-king/);
+ const crowdFirst=await obs.locator('[data-id^="crowd"]').first().getAttribute('data-id');await obs.waitForFunction(id=>document.querySelector('[data-id^="crowd"]').dataset.id!==id,crowdFirst,{timeout:7000});
+ assert.equal(await obs.locator('[data-id="host"]').count(),1);assert.equal(await obs.locator('[data-id="guest"]').count(),1);assert.ok(await obs.locator('.garden-member').count()<=60);
  await obs.evaluate(()=>chatGarden.configure({enabled:false},true));await obs.locator('#chat-garden').waitFor({state:'hidden'});
  await obs.evaluate(()=>{chatGarden.configure({enabled:true},true);chatGarden.update({expiresAt:new Date(Date.now()-1000).toISOString(),plants:[{id:'bad',name:'Expired'}]})});assert.equal(await obs.locator('#chat-garden').isVisible(),false);
  await page.reload();await page.getByLabel('Character scale (%)').waitFor();assert.equal(await page.getByLabel('Character scale (%)').inputValue(),'100');assert.equal(await page.getByLabel('Jail arrival message',{exact:true}).inputValue(),'{user} is behind bars for {remaining}.');assert.equal(await page.getByLabel('Jail extension message',{exact:true}).inputValue(),'{user} got another five minutes: {remaining}.');

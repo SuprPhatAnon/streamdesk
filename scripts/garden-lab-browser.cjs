@@ -9,8 +9,8 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   const page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
   const response=await page.goto(base+'/garden-lab');assert.equal(response.status(),200);assert.equal(response.headers()['x-clacks-overhead'],'GNU Terry Pratchett');
-  await page.waitForFunction(()=>document.querySelectorAll('.member').length===4&&[...document.images].every(i=>i.complete&&i.naturalWidth));
-  assert.deepEqual(await page.locator('.member').evaluateAll(ns=>ns.map(n=>parseInt(n.style.width))),[48,57,72,99]);
+  await page.waitForFunction(()=>document.querySelectorAll('.member').length===5&&[...document.images].every(i=>i.complete&&i.naturalWidth));
+  assert.deepEqual(await page.locator('.member').evaluateAll(ns=>ns.map(n=>parseInt(n.style.width))),[48,57,72,99,99]);
   assert.equal(await page.locator('.mallet').count(),1);
   await page.getByLabel('Character',{exact:true}).selectOption('strawberry');assert.equal(await page.locator('.wings').count(),1);
   assert.ok((await page.locator('[data-name="KiwiBern27"] .body-art').getAttribute('src')).includes('kiwi-queen'));
@@ -22,21 +22,21 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   await page.getByLabel('Show names').check();await page.getByRole('button',{name:'Resume motion',exact:true}).click();
   await page.getByLabel('Chat name').fill('<b>Test</b>');await page.getByLabel('Character',{exact:true}).selectOption('pumpkin');await page.getByRole('checkbox',{name:'Moderator Mallet',exact:true}).check();await page.getByRole('checkbox',{name:'VIP Wings',exact:true}).check();
   await page.locator('button[data-tier="chat"]').click();
-  assert.equal(await page.locator('.member').count(),5);assert.equal(await page.locator('.member').last().locator('.member-name').textContent(),'<b>Test</b>');assert.equal(await page.locator('.member').last().locator('b').count(),0);
+  assert.equal(await page.locator('.member').count(),6);assert.equal(await page.locator('.member').last().locator('.member-name').textContent(),'<b>Test</b>');assert.equal(await page.locator('.member').last().locator('b').count(),0);
   assert.equal(await page.locator('.member').last().locator('.wings,.mallet').count(),2);
-  await page.locator('button[data-tier="legend"]').click();assert.equal(await page.locator('.member').count(),5);assert.match(await page.locator('#status').textContent(),/already/);
-  await page.getByRole('button',{name:'Remove <b>Test</b>',exact:true}).click();assert.equal(await page.locator('.member').count(),4);
+  await page.locator('button[data-tier="legend"]').click();assert.equal(await page.locator('.member').count(),6);assert.match(await page.locator('#status').textContent(),/already/);
+  await page.getByRole('button',{name:'Remove <b>Test</b>',exact:true}).click();assert.equal(await page.locator('.member').count(),5);
   await page.screenshot({path:'/tmp/streamdesk-garden-lab.png'});
   for(const viewport of [{width:1920,height:1080},{width:800,height:600},{width:390,height:844}]){
    await page.setViewportSize(viewport);await page.waitForTimeout(80);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.ok(await page.locator('#stage').evaluate(stage=>{const s=stage.getBoundingClientRect();return [...stage.querySelectorAll('.sprite img')].every(n=>{const b=n.getBoundingClientRect();return b.left>=s.left-1&&b.right<=s.right+1&&b.bottom<=s.bottom})}),'art outside stage');
   }
-  await page.getByRole('button',{name:'Clear garden',exact:true}).click();assert.equal(await page.locator('.member').count(),0);
-  for(const tier of ['chat','follower','sub','legend'])await page.locator(`button[data-tier="${tier}"]`).click();assert.equal(await page.locator('.member').count(),4);
+  await page.getByRole('button',{name:'Clear garden',exact:true}).click();assert.equal(await page.locator('.member').count(),1);
+  for(const tier of ['chat','follower','sub','legend'])await page.locator(`button[data-tier="${tier}"]`).click();assert.equal(await page.locator('.member').count(),5);
   assert.equal(await page.locator('[data-name="KiwiBern27"] .wings,[data-name="KiwiBern27"] .mallet').count(),0,'legends must ignore addons even with both roles selected');
   assert.equal(await page.locator('.member:not([data-name="KiwiBern27"]) .wings,.member:not([data-name="KiwiBern27"]) .mallet').count(),6);
-  await page.getByRole('button',{name:'Load demo',exact:true}).click();assert.equal(await page.locator('.member').count(),4);
+  await page.getByRole('button',{name:'Load demo',exact:true}).click();assert.equal(await page.locator('.member').count(),5);
   await page.setViewportSize({width:1440,height:900});
   const send=async(name,command)=>{await page.getByLabel('Send as',{exact:true}).selectOption({label:name});await page.getByLabel('Command',{exact:true}).fill(command);await page.getByRole('button',{name:'Run command',exact:true}).click();};
   const berry=page.locator('[data-name="BerryNice"]');
@@ -87,7 +87,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.partner==='CoolCucumber');
   await send('CoolCucumber','!leave');assert.equal(await page.locator('[data-name="CoolCucumber"]').count(),0);
   await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.action==='roam');
-  assert.equal(await page.getByLabel('Send as',{exact:true}).locator('option').count(),4);
+  assert.equal(await page.getByLabel('Send as',{exact:true}).locator('option').count(),5);
   await send('CoolCucumber (left)','!dance');assert.match(await page.locator('#status').textContent(),/rejoin/);
   await send('CoolCucumber (left)','!rejoin');
   const cucumber=page.locator('[data-name="CoolCucumber"]');
@@ -95,8 +95,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   assert.equal(await cucumber.locator('.wings').count(),1);
   assert.equal(await cucumber.evaluate(n=>parseInt(n.style.width)),57);
   assert.equal(await cucumber.getAttribute('data-partner'),'');
-  await send('CoolCucumber','!rejoin');assert.equal(await page.locator('.member').count(),4);
+  await send('CoolCucumber','!rejoin');assert.equal(await page.locator('.member').count(),5);
   await send('KiwiBern27','!change pumpkin');assert.equal(await page.locator('[data-name="KiwiBern27"]').getAttribute('data-character'),'kiwi');
+  assert.match(await page.locator('[data-name="PhatAnon"] .body-art').getAttribute('src'),/phatanon-king-v1/);
+  await send('PhatAnon','!leave');assert.equal(await page.locator('[data-name="PhatAnon"]').count(),1);
   assert.equal(await page.locator('.command-reference code').count(),8);
   await send('BerryNice','!together CoolCucumber');
   await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.partner==='CoolCucumber');

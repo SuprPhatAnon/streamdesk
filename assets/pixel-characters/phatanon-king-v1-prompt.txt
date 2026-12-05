@@ -1,0 +1,6 @@
+Tool: built-in image_gen; transparent_background=true
+Edit source: assets/pixel-characters/beet-v1.png
+Accessory reference: web/garden-lab-assets/kiwi-queen-v1.png
+Output: web/garden-lab-assets/phatanon-king-v1.png
+
+Edit image 1, the bright magenta beet mascot with headphones, into PhatAnon's royal chat-garden sprite. Preserve its recognizable rounded magenta beet body, little curling root, green leaves, headphones, cheerful face, palette and chunky pixel-art outlines. Add a gold jeweled king's crown nestled at the base of the leaves above the headphones and a gold scepter held clearly in its right-side hand. Image 2 is a style/accessory reference ONLY: match the kiwi queen's gold crown with magenta and turquoise gems and magenta-gem-topped gold scepter. Do not include the kiwi bird. Give the beet a simple closed smile without a tongue. One complete isolated full-body sprite, centered with modest transparent padding, no cropping, readable at 99px tall. Crisp square pixel edges and limited stepped shading. True transparent background. No text, no floor, no shadows outside the sprite, no watermark.

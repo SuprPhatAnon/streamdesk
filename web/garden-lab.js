@@ -18,7 +18,7 @@
 
  function syncPause(){ $('pause').textContent=paused?'Resume motion':'Pause motion'; $('pause').setAttribute('aria-pressed',String(paused)); }
  function picture(file,cls){const img=document.createElement('img');img.src=art+file;img.alt='';img.className=cls;img.draggable=false;img.addEventListener('error',()=>{$('status').textContent='An artwork file could not load. Reload after rebuilding Streamdesk.'});return img;}
- function remove(id){const m=members.get(id);if(!m)return;release(m);for(const other of members.values())if(other.target===m)reset(other);m.node.remove();m.row.remove();members.delete(id);departed.set(id,m);updateCount();}
+ function remove(id,force=false){const m=members.get(id);if(!m)return;if(m.pinned&&!force){$('status').textContent='PhatAnon always stays in the garden.';return;}release(m);for(const other of members.values())if(other.target===m)reset(other);m.node.remove();m.row.remove();members.delete(id);departed.set(id,m);updateCount();}
  function updateCount(){
   $('count').textContent=`${members.size} member${members.size===1?'':'s'}`;
   const selected=$('command-member').value;
@@ -52,7 +52,7 @@
    $('status').textContent=template.replace(/\{user\}|\{remaining\}/g,token=>token==='{user}'?target.name:gardenCommon.remaining(target.jailUntil,now()));return;
   }
   if(departed.has(id)){$('status').textContent='Use !rejoin to return to the garden first.';return;}
-  if(action==='leave'){remove(id);$('status').textContent=`${m.name} left the garden.`;return;}
+  if(action==='leave'){if(m.pinned){$('status').textContent='PhatAnon always stays in the garden.';return;}remove(id);$('status').textContent=`${m.name} left the garden.`;return;}
   if(action==='change'){
    const type=name.toLowerCase();
    if(type!=='random'&&!produce.includes(type)){$('status').textContent=`Choose a type: ${produce.join(', ')}, random.`;return;}
@@ -86,9 +86,10 @@
  function add(tier,options={}){
   if(members.size>=60){$('status').textContent='The test garden is full (60 members). Remove someone or clear it to add more.';return;}
   const legend=tier==='legend';
-  if(legend&&[...members.values()].some(m=>m.name.toLowerCase()==='kiwibern27')){$('status').textContent='KiwiBern27 is already in the garden.';return;}
+  if(legend&&!options.pinned&&[...members.values()].some(m=>m.name.toLowerCase()==='kiwibern27')){$('status').textContent='KiwiBern27 is already in the garden.';return;}
   const id=++serial,size=tiers[tier];
-  const name=legend?'KiwiBern27':(options.name??$('member-name').value.trim())||`${{chat:'Chatter',follower:'Follower',sub:'Subscriber'}[tier]}${id}`;
+  const name=options.pinned?'PhatAnon':legend?'KiwiBern27':(options.name??$('member-name').value.trim())||`${{chat:'Chatter',follower:'Follower',sub:'Subscriber'}[tier]}${id}`;
+  if(!options.pinned&&name.toLowerCase()==='phatanon'){$('status').textContent='PhatAnon is already in the garden.';return;}
   const choice=Object.hasOwn(choices,name.toLowerCase())?choices[name.toLowerCase()]:options.character??$('character').value;
   const character=legend?'kiwi':produce.includes(choice)?choice:produce[Math.floor(Math.random()*produce.length)];
   const mod=options.mod??$('moderator').checked,vip=options.vip??$('vip').checked;
@@ -96,15 +97,15 @@
   node.setAttribute('role','img');node.setAttribute('aria-label',`${name}, ${tier}${mod?', moderator':''}${vip?', VIP':''}`);
   const sprite=document.createElement('div');sprite.className='sprite';
   if(!legend&&vip)sprite.append(picture('wings-v1.png','wings'));
-  sprite.append(picture(legend?'kiwi-queen-v1.png':`${character}-v2.png`,'body-art'));
+  sprite.append(picture(options.pinned?'phatanon-king-v1.png':legend?'kiwi-queen-v1.png':`${character}-v2.png`,'body-art'));
   if(!legend&&mod)sprite.append(picture('mallet-v1.png','mallet'));
   const heart=document.createElement('span');heart.className='hug-heart';heart.textContent='♥';heart.hidden=true;heart.setAttribute('aria-label','Hug');
   const label=document.createElement('span');label.className='member-name';label.textContent=name;
   const sentence=document.createElement('span');sentence.className='garden-sentence';sentence.hidden=true;
   node.append(sprite,label,sentence,heart);$('characters').append(node);
   const row=document.createElement('li'),text=document.createElement('span'),role=document.createElement('small'),del=document.createElement('button');
-  text.textContent=name;role.textContent=`${tier}${mod?' · MOD':''}${vip?' · VIP':''}`;del.textContent='×';del.setAttribute('aria-label',`Remove ${name}`);del.onclick=()=>remove(id);row.append(text,role,del);$('roster').append(row);
-  const m={id,name,heart,sentence,jailUntil:0,mod,vip,originalTier:legend?'chat':tier,action:"roam",elapsed:0,partner:null,leader:null,target:null,node,sprite,row,tier,size,x:random(0,Math.max(0,$('characters').clientWidth-size)),direction:Math.random()<.5?-1:1,speed:random(3,6.75),phase:random(0,1),duration:random(1.7,2.7),height:random(4,9)};
+  text.textContent=name;role.textContent=`${tier}${mod?' · MOD':''}${vip?' · VIP':''}`;del.textContent='×';del.setAttribute('aria-label',`Remove ${name}`);del.disabled=!!options.pinned;del.onclick=()=>remove(id);row.append(text,role,del);$('roster').append(row);
+  const m={id,name,pinned:!!options.pinned,heart,sentence,jailUntil:0,mod,vip,originalTier:legend?'chat':tier,action:"roam",elapsed:0,partner:null,leader:null,target:null,node,sprite,row,tier,size,x:random(0,Math.max(0,$('characters').clientWidth-size)),direction:Math.random()<.5?-1:1,speed:random(3,6.75),phase:random(0,1),duration:random(1.7,2.7),height:random(4,9)};
   members.set(id,m);$('status').textContent='';updateCount();draw(m,0);return m;
  }
  function bounds(m){return gardenCommon.bounds($('characters').clientWidth,m.size,jailed(m));}
@@ -160,8 +161,9 @@
   for(const m of members.values())draw(m);
   requestAnimationFrame(frame);
  }
- function clear(){for(const id of [...members.keys()])remove(id);departed.clear();updateCount();$('status').textContent='';}
- function demo(){clear();add('chat',{name:'BerryNice',character:'strawberry',mod:false,vip:false});add('follower',{name:'CoolCucumber',character:'cucumber',mod:false,vip:true});add('sub',{name:'CarrotCaptain',character:'carrot',mod:true,vip:false});add('legend',{mod:false,vip:false});}
+ function addStreamer(){return add('legend',{pinned:true,mod:false,vip:false})}
+ function clear(keepStreamer=true){for(const id of [...members.keys()])remove(id,true);departed.clear();if(keepStreamer)addStreamer();updateCount();$('status').textContent='';}
+ function demo(){clear(false);add('chat',{name:'BerryNice',character:'strawberry',mod:false,vip:false});add('follower',{name:'CoolCucumber',character:'cucumber',mod:false,vip:true});add('sub',{name:'CarrotCaptain',character:'carrot',mod:true,vip:false});add('legend',{mod:false,vip:false});addStreamer();}
  document.querySelectorAll('[data-tier]').forEach(button=>button.addEventListener('click',()=>add(button.dataset.tier)));
  $('command-form').onsubmit=event=>{event.preventDefault();command($('command-text').value);};
  $('pause').onclick=()=>{paused=!paused;syncPause();};$('clear').onclick=clear;$('demo').onclick=demo;
@@ -170,9 +172,9 @@
  $('new-stream').onclick=()=>{adUntil=0;for(const m of [...members.values(),...departed.values()]){release(m);m.jailUntil=0;if(m.tier!=='legend')setCharacter(m,choices[key(m)]);if(departed.has(m.id)){departed.delete(m.id);members.set(m.id,m);$('characters').append(m.node);$('roster').append(m.row)}}updateCount();$('status').textContent='New simulated stream: sentences and pairs reset; saved character choices remain.'};
  $('reset-choices').onclick=()=>{choices=Object.create(null);saveChoices();for(const m of [...members.values(),...departed.values()])setCharacter(m,'random');$('status').textContent='Saved local character choices cleared.'};
  function tierArt(m,tier,image){m.tier=tier;m.size=tiers[tier];m.node.style.width=m.node.style.height=m.size+'px';m.node.dataset.tier=tier;m.sprite.replaceChildren();if(tier!=='legend'&&m.vip)m.sprite.append(picture('wings-v1.png','wings'));const body=picture(tier==='legend'?'kiwi-queen-v1.png':'strawberry-v2.png','body-art');if(image)body.src=image;m.sprite.append(body);if(tier!=='legend'&&m.mod)m.sprite.append(picture('mallet-v1.png','mallet'));m.node.dataset.character=tier==='legend'?'kiwi':'strawberry';if(tier!=='legend')setCharacter(m,choices[key(m)]);m.row.querySelector('small').textContent=tier;m.node.setAttribute('aria-label',`${m.name}, ${tier}`);draw(m)}
- $('promote').onclick=async()=>{const m=members.get(Number($('command-member').value));if(!m){$('status').textContent='Choose a present member first.';return}const file=$('legend-art').files[0];let url;if(file){if(!['image/png','image/jpeg','image/gif'].includes(file.type)||file.size>8*1024*1024){$('status').textContent='Use PNG, JPEG, or GIF up to 8 MiB.';return}try{url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const img=new Image();img.src=url;await img.decode();if(img.naturalWidth>2048||img.naturalHeight>2048)throw new Error();}catch{$('status').textContent='Use a valid image up to 2048 × 2048 pixels.';return}}
+ $('promote').onclick=async()=>{const m=members.get(Number($('command-member').value));if(!m||m.pinned){$('status').textContent='Choose a present member other than the permanent streamer.';return}const file=$('legend-art').files[0];let url;if(file){if(!['image/png','image/jpeg','image/gif'].includes(file.type)||file.size>8*1024*1024){$('status').textContent='Use PNG, JPEG, or GIF up to 8 MiB.';return}try{url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const img=new Image();img.src=url;await img.decode();if(img.naturalWidth>2048||img.naturalHeight>2048)throw new Error();}catch{$('status').textContent='Use a valid image up to 2048 × 2048 pixels.';return}}
  m.artURL=url;delete choices[key(m)];saveChoices();tierArt(m,'legend',url);$('status').textContent=`${m.name} is a local legend. Previous character choice cleared.`};
- $('demote').onclick=()=>{const m=members.get(Number($('command-member').value));if(!m||m.tier!=='legend'){$('status').textContent='Choose a present legend first.';return}delete choices[key(m)];saveChoices();m.artURL=null;tierArt(m,m.originalTier);$('status').textContent=`${m.name} returned to automatic characters.`};
+ $('demote').onclick=()=>{const m=members.get(Number($('command-member').value));if(!m||m.pinned||m.tier!=='legend'){$('status').textContent='Choose a present legend first.';return}delete choices[key(m)];saveChoices();m.artURL=null;tierArt(m,m.originalTier);$('status').textContent=`${m.name} returned to automatic characters.`};
  $('start-ad').onclick=()=>{const seconds=Number($('ad-seconds').value);if(!Number.isInteger(seconds)||seconds<1||seconds>180){$('status').textContent='Choose an ad duration from 1 to 180 seconds.';return}adUntil=now()+seconds*1000;};
  syncPause();demo();requestAnimationFrame(frame);
 })();
