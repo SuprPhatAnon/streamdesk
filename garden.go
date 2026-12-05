@@ -181,10 +181,13 @@ func (a *App) loadGarden() error {
 	return nil
 }
 func (a *App) gardenChatEligible(e TwitchEvent) bool {
-	return gardenConfig(a.settings.Garden).Enabled && e.BroadcasterID != "" && e.BroadcasterID == a.credentials.UserID && e.ChatterID != "" && e.ChatterID != a.botID && (e.SourceBroadcasterID == "" || e.SourceBroadcasterID == e.BroadcasterID)
+	return a.gardenChatSourceEligible(e) && e.ChatterID != a.botID
+}
+func (a *App) gardenChatSourceEligible(e TwitchEvent) bool {
+	return gardenConfig(a.settings.Garden).Enabled && e.BroadcasterID != "" && e.BroadcasterID == a.credentials.UserID && e.ChatterID != "" && (e.SourceBroadcasterID == "" || e.SourceBroadcasterID == e.BroadcasterID)
 }
 func (a *App) captureGardenLocked(e TwitchEvent, now time.Time) error {
-	if !a.gardenChatEligible(e) || !a.commandCounts.Live || a.streamError != "" || a.streamChecked.IsZero() || now.Sub(a.streamChecked) > 45*time.Second {
+	if !a.gardenChatSourceEligible(e) || (e.ChatterID == a.botID && !a.isGardenBot(e.ChatterID)) || !a.commandCounts.Live || a.streamError != "" || a.streamChecked.IsZero() || now.Sub(a.streamChecked) > 45*time.Second {
 		return nil
 	}
 	old := a.garden
@@ -211,6 +214,9 @@ func (a *App) captureGardenLocked(e TwitchEvent, now time.Time) error {
 	}
 	if name == "" {
 		name = "Chatter"
+	}
+	if a.isGardenBot(e.ChatterID) {
+		name = "PhatBotSlim"
 	}
 	if !exists || member.VIP != vip || member.Name != name || member.Moderator != moderator || member.Subscriber != subscriber || member.Login != e.ChatterLogin || (a.isGardenStreamer(e.ChatterID) && member.Left) {
 		if !exists && len(next.Members) >= 10000 {
@@ -402,7 +408,7 @@ func (a *App) previewGarden(w http.ResponseWriter, r *http.Request) {
 		view.Plants = append(view.Plants, GardenPlant{ID: name, Name: name, Tier: []string{"chat", "follower", "sub"}[i], Character: []string{"strawberry", "cucumber", "carrot"}[i], VIP: i == 1, Moderator: i == 2})
 	}
 	for _, legend := range a.legendListLocked() {
-		if a.isGardenStreamer(a.channelID) && legend.Login == a.channelLogin {
+		if (a.isGardenStreamer(a.channelID) && legend.Login == a.channelLogin) || (a.isGardenBot(a.botID) && legend.Login == chatBotLogin) {
 			continue
 		}
 		view.Plants = append(view.Plants, GardenPlant{ID: legend.Login, Name: legend.Login, Tier: "legend", Character: "legend", Image: legend.Image})
@@ -417,6 +423,9 @@ func (a *App) previewGarden(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
+	}
+	if a.isGardenBot(a.botID) {
+		view.Plants = append(view.Plants, GardenPlant{ID: chatBotID, Name: "PhatBotSlim", Tier: "legend", Character: "legend", Image: botGardenImage})
 	}
 	a.broadcastLocked("gardenPreview", view)
 	respond(w, map[string]bool{"ok": true})
@@ -501,4 +510,10 @@ func (a *App) gardenMembersWithRoyalPairLocked(now time.Time) map[string]GardenM
 	members[streamerID] = host
 	members[kiwi] = queen
 	return members
+}
+
+const botGardenImage = "/static/garden-lab-assets/phatbotslim-robot-v1.png"
+
+func (a *App) isGardenBot(id string) bool {
+	return a.channelID == streamerID && a.botID == chatBotID && id == chatBotID
 }

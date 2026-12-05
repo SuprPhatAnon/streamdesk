@@ -109,6 +109,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  assert.match(await obs.locator('[data-id="host"] .garden-body').getAttribute('src'),/phatanon-king/);
  const crowdFirst=await obs.locator('[data-id^="crowd"]').first().getAttribute('data-id');await obs.waitForFunction(id=>document.querySelector('[data-id^="crowd"]').dataset.id!==id,crowdFirst,{timeout:7000});
  assert.equal(await obs.locator('[data-id="host"]').count(),1);assert.equal(await obs.locator('[data-id="guest"]').count(),1);assert.ok(await obs.locator('.garden-member').count()<=60);
+ await obs.evaluate(()=>chatGarden.update({expiresAt:new Date(Date.now()+60000).toISOString(),plants:[{id:'robot',name:'PhatBotSlim',tier:'legend',image:'/static/garden-lab-assets/phatbotslim-robot-v1.png',moderator:true,vip:true},{id:'ordinary',name:'Chatter',tier:'chat',character:'carrot'}]}));
+ await obs.waitForFunction(()=>document.querySelector('[data-id="robot"] .garden-body').naturalWidth>0);
+ assert.equal(await obs.locator('[data-id="robot"]').evaluate(n=>parseInt(n.style.width)),32);assert.equal(await obs.locator('[data-id="ordinary"]').evaluate(n=>parseInt(n.style.width)),48);assert.equal(await obs.locator('[data-id="robot"] .garden-wings,[data-id="robot"] .garden-mallet').count(),0);
+ await obs.screenshot({path:'/tmp/streamdesk-robot-size.png'});
  await obs.evaluate(()=>chatGarden.configure({enabled:false},true));await obs.locator('#chat-garden').waitFor({state:'hidden'});
  await obs.evaluate(()=>{chatGarden.configure({enabled:true},true);chatGarden.update({expiresAt:new Date(Date.now()-1000).toISOString(),plants:[{id:'bad',name:'Expired'}]})});assert.equal(await obs.locator('#chat-garden').isVisible(),false);
  await page.reload();await page.getByLabel('Character scale (%)').waitFor();assert.equal(await page.getByLabel('Character scale (%)').inputValue(),'100');assert.equal(await page.getByLabel('Jail arrival message',{exact:true}).inputValue(),'{user} is behind bars for {remaining}.');assert.equal(await page.getByLabel('Jail extension message',{exact:true}).inputValue(),'{user} got another five minutes: {remaining}.');
