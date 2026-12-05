@@ -97,6 +97,7 @@ type Status struct {
 	Subscriptions map[string]string `json:"subscriptions"`
 }
 type App struct {
+	numberGame                           NumberGame
 	garden                               GardenState
 	gardenLegends                        map[string]GardenLegend
 	legendMu                             sync.Mutex
@@ -258,6 +259,9 @@ func newApp(dir, addr string) (*App, error) {
 	if err := a.loadGardenLegends(); err != nil {
 		return nil, err
 	}
+	if err := a.loadNumberGame(); err != nil {
+		return nil, err
+	}
 	if err := a.loadGarden(); err != nil {
 		return nil, err
 	}
@@ -400,8 +404,8 @@ func validateSettings(s Settings) error {
 				return err
 			}
 		}
-		if gardenCommand(c.Name) || c.Name == "!commands" || c.Name == "!so" || c.Name == "!watchtime" || c.Name == "!deathstats" {
-			return errors.New("!commands, !so, !watchtime, !deathstats, and garden commands are built in and cannot be overridden")
+		if numberGameCommand(c.Name) || gardenCommand(c.Name) || c.Name == "!commands" || c.Name == "!so" || c.Name == "!watchtime" || c.Name == "!deathstats" {
+			return errors.New("!commands, !so, !watchtime, !deathstats, game commands, and garden commands are built in and cannot be overridden")
 		}
 		if !commandRE.MatchString(c.Name) || seen[c.Name] || len(c.Reply) == 0 || len(c.Reply) > 400 || c.Cooldown < 5 || c.Cooldown > 3600 || (c.Access != "everyone" && c.Access != "moderators") {
 			return errors.New("commands need unique lowercase !names, replies (1–400 characters), cooldowns (5–3600s), and a valid access level")
@@ -422,7 +426,7 @@ func (a *App) broadcastLocked(kind string, v any) {
 	}
 }
 func (a *App) snapshotLocked() map[string]any {
-	return map[string]any{"garden": a.gardenViewLocked(time.Now()), "prediction": a.predictions.Current, "control": a.controlSnapshotLocked(), "settings": a.settings, "checkins": a.checkinSnapshotLocked(), "commandCounters": a.commandCounterSnapshotLocked(), "ad": a.ad, "history": a.history, "serverTime": time.Now()}
+	return map[string]any{"numberGame": a.numberGame.view(), "garden": a.gardenViewLocked(time.Now()), "prediction": a.predictions.Current, "control": a.controlSnapshotLocked(), "settings": a.settings, "checkins": a.checkinSnapshotLocked(), "commandCounters": a.commandCounterSnapshotLocked(), "ad": a.ad, "history": a.history, "serverTime": time.Now()}
 }
 func (a *App) setStatus(connected bool, message string) {
 	a.mu.Lock()

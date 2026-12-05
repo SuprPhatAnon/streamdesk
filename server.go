@@ -79,6 +79,7 @@ func (a *App) routes() http.Handler {
 		respond(w, map[string]string{"url": link})
 	})
 	mux.HandleFunc("GET /live", page("live.html"))
+	mux.HandleFunc("GET /game-lab", page("game-lab.html"))
 	mux.HandleFunc("GET /garden-lab", page("garden-lab.html"))
 	mux.HandleFunc("PUT /api/obs", a.saveOBS)
 	mux.HandleFunc("POST /api/obs/scene", a.switchOBSScene)

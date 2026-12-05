@@ -98,6 +98,7 @@ func main() {
 	go a.runPredictions(ctx)
 	go a.runShoutouts(ctx)
 	go a.runGarden(ctx)
+	go a.runNumberGame(ctx)
 	server := &http.Server{Addr: *addr, Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {
 		<-ctx.Done()

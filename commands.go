@@ -7,12 +7,12 @@ import (
 
 // Build the list from current settings on each use; never run listed commands.
 func (a *App) commandListLocked() []string {
-	names := []string{"!commands", "!deathstats", "!so (mods)", "!watchtime"}
+	names := []string{"!startgame number <range> (mods)", "!resetgame number (mods)", "!commands", "!deathstats", "!so (mods)", "!watchtime"}
 	if gardenConfig(a.settings.Garden).Enabled {
 		names = append(names, "!dance", "!leave", "!rejoin", "!change <type>", "!hug <name>", "!together [name]", "!jail [name]", "!adjail")
 	}
 	for _, c := range a.settings.Commands {
-		if gardenCommand(c.Name) || !c.Enabled || (c.Name == "!commands" || c.Name == "!so" || c.Name == "!watchtime" || c.Name == "!deathstats") {
+		if numberGameCommand(c.Name) || gardenCommand(c.Name) || !c.Enabled || (c.Name == "!commands" || c.Name == "!so" || c.Name == "!watchtime" || c.Name == "!deathstats") {
 			continue
 		}
 		name := c.Name

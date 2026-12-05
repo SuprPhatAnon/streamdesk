@@ -201,7 +201,9 @@ function connect() {
       ad = m.data.ad;
       apply(m.data.settings);
       chatGarden.update(m.data.garden,offset);
+      numberGame.update(m.data.numberGame,offset);
     }
+    if (m.type === "numberGame") numberGame.update(m.data,offset);
     if (m.type === "prediction") prediction=m.data;
     if (m.type === "settings") apply(m.data);
     if (m.type === "garden") chatGarden.update(m.data,offset);

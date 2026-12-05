@@ -16,7 +16,7 @@ func (a *App) authenticateOverlay(w http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	switch r.URL.Path {
-	case "/overlay", "/overlay/ws", "/static/overlay.js", "/static/garden.js", "/static/garden-common.js", "/static/emote-bounce.js", "/static/overlay.css", "/static/prediction-display.js", "/static/icon.svg":
+	case "/static/number-game.js", "/static/number-game.css", "/overlay", "/overlay/ws", "/static/overlay.js", "/static/garden.js", "/static/garden-common.js", "/static/emote-bounce.js", "/static/overlay.css", "/static/prediction-display.js", "/static/icon.svg":
 	case "/static/garden-lab-assets/phatbotslim-robot-v1.png", "/static/garden-lab-assets/phatanon-king-v1.png", "/static/garden-lab-assets/strawberry-v2.png", "/static/garden-lab-assets/tomato-v2.png", "/static/garden-lab-assets/carrot-v2.png", "/static/garden-lab-assets/eggplant-v2.png", "/static/garden-lab-assets/pumpkin-v2.png", "/static/garden-lab-assets/cucumber-v2.png", "/static/garden-lab-assets/kiwi-queen-v1.png", "/static/garden-lab-assets/wings-v1.png", "/static/garden-lab-assets/mallet-v1.png":
 	case "/static/checkins/punch-1.gif", "/static/checkins/punch-2.gif", "/static/checkins/punch-3.gif", "/static/checkins/punch-4.gif", "/static/checkins/punch-5.gif", "/static/checkins/punch-6.gif", "/static/checkins/punch-7.gif", "/static/checkins/punch-8.gif", "/static/checkins/punch-9.gif", "/static/checkins/punch-10.gif":
 	default:
@@ -66,12 +66,12 @@ func overlayMessage(b []byte) []byte {
 		if json.Unmarshal(m.Data, &s) != nil {
 			return nil
 		}
-		data = map[string]any{"settings": overlaySettings(s["settings"]), "ad": s["ad"], "serverTime": s["serverTime"], "prediction": overlayPrediction(s["prediction"]), "garden": s["garden"]}
+		data = map[string]any{"numberGame": s["numberGame"], "settings": overlaySettings(s["settings"]), "ad": s["ad"], "serverTime": s["serverTime"], "prediction": overlayPrediction(s["prediction"]), "garden": s["garden"]}
 	case "prediction":
 		data = overlayPrediction(m.Data)
 	case "settings":
 		data = overlaySettings(m.Data)
-	case "alert", "ad", "clear", "adWarning", "emoteBurst", "emoteClear", "garden", "gardenPreview":
+	case "numberGame", "alert", "ad", "clear", "adWarning", "emoteBurst", "emoteClear", "garden", "gardenPreview":
 		data = m.Data
 	default:
 		return nil

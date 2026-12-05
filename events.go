@@ -190,6 +190,9 @@ func (a *App) processEvent(id, kind string, e TwitchEvent, test bool) (err error
 		if err := a.captureGardenLocked(e, now); err != nil {
 			return err
 		}
+		if handled, err := a.numberGameChatLocked(id, e, now); handled {
+			return err
+		}
 		if handled, err := a.gardenCommandLocked(id, e, now); handled {
 			return err
 		}

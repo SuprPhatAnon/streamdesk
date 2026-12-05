@@ -92,7 +92,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: streamdesk
-          image: localhost:30500/streamdesk@sha256:6894ac849b651d11902a734864c8824371671db19287108ffcb8515b69e7f0f9
+          image: localhost:30500/streamdesk@sha256:7b2202b8b21a7e7e1c7911ea6c95ec1fe94c17cf9cbfaca78f927d951f3d1c28
           imagePullPolicy: IfNotPresent
           env:
             - {name: STREAMDESK_STREAMER_NAME, value: "phatanon"}

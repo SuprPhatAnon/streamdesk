@@ -167,7 +167,7 @@ func (a *App) matchingChatCommandLocked(e TwitchEvent) (Command, bool) {
 	if strings.HasPrefix(name, "upsidedowni") {
 		name = "!" + strings.TrimPrefix(name, "upsidedowni")
 	}
-	if gardenCommand(name) {
+	if numberGameCommand(name) || gardenCommand(name) {
 		return Command{}, false
 	}
 	moderator := e.ChatterID == e.BroadcasterID

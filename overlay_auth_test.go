@@ -99,7 +99,7 @@ func TestOverlayFeedRedaction(t *testing.T) {
 	if err := json.Unmarshal(overlayMessage(b), &m); err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Data) != 5 || m.Data["settings"] == nil || m.Data["ad"] == nil || m.Data["serverTime"] == nil || m.Data["garden"] == nil {
+	if len(m.Data) != 6 || m.Data["settings"] == nil || m.Data["ad"] == nil || m.Data["serverTime"] == nil || m.Data["garden"] == nil || m.Data["numberGame"] == nil {
 		t.Fatal("unexpected overlay snapshot")
 	}
 	for _, key := range []string{"commands", "rewards", "rules"} {

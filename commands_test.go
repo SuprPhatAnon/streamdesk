@@ -62,7 +62,7 @@ func TestCommandsListsEnabledCommandsAndUpdatesWithSettings(t *testing.T) {
 	if err := a.processEvent("first", "channel.chat.message", e, false); err != nil {
 		t.Fatal(err)
 	}
-	if got := (<-a.chatQueue).Text; got != "Commands: !adjail, !change <type>, !commands, !dance, !dead, !deathstats, !hello, !hug <name>, !jail [name], !leave, !modonly (mods), !rejoin, !so (mods), !together [name], !watchtime" {
+	if got := (<-a.chatQueue).Text; got != "Commands: !adjail, !change <type>, !commands, !dance, !dead, !deathstats, !hello, !hug <name>, !jail [name], !leave, !modonly (mods), !rejoin, !resetgame number (mods), !so (mods), !startgame number <range> (mods), !together [name], !watchtime" {
 		t.Fatal(got)
 	}
 	if len(a.commandCounts.Commands) != 0 {
@@ -79,7 +79,7 @@ func TestCommandsListsEnabledCommandsAndUpdatesWithSettings(t *testing.T) {
 	if err := a.processEvent("updated", "channel.chat.message", e, false); err != nil {
 		t.Fatal(err)
 	}
-	if got := (<-a.chatQueue).Text; got != "Commands: !adjail, !change <type>, !commands, !dance, !deathstats, !hug <name>, !jail [name], !leave, !rejoin, !so (mods), !together [name], !watchtime" {
+	if got := (<-a.chatQueue).Text; got != "Commands: !adjail, !change <type>, !commands, !dance, !deathstats, !hug <name>, !jail [name], !leave, !rejoin, !resetgame number (mods), !so (mods), !startgame number <range> (mods), !together [name], !watchtime" {
 		t.Fatal(got)
 	}
 }
