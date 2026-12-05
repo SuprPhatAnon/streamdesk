@@ -389,7 +389,7 @@ Broadcaster and moderators can run a three-minute chat game in the existing OBS 
 
 - `!startgame number 100` chooses a secret integer from **0–99**; `!startgame number 1000` uses **0–999**. Any integer range size from 2 to 1,000,000,000 is accepted.
 - Chatters guess by posting a plain whole number in range. Each chatter has one current guess; another number replaces it. Changed guesses receive a new tie-break position; repeating the same number preserves priority.
-- All current guesses appear at their values on a number line. Crowded name labels rotate while every guess stays plotted. The countdown runs for exactly three minutes, even if someone guesses the target early.
+- All current guesses appear at their values on a number line. Name labels stay fixed, stacking overlapping guesses from oldest at the top to newest at the bottom. Crowded stacks can be scrolled manually; every guess stays plotted and names never rotate. The countdown runs for exactly three minutes, even if someone guesses the target early.
 - At the deadline, the closest guess wins. Equal distances (including identical guesses) favor the earliest current guess accepted by Streamdesk. The overlay reveals the answer and winner, and the bot announces the result in chat. A round with no guesses has no winner.
 - `!resetgame number` stops the game, clears guesses, and hides the display immediately. Results otherwise stay visible until reset or a new round. Starting while a round is active asks the moderator to reset first.
 
