@@ -55,7 +55,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		return true, nil
 	}
 	cooldown := "garden:" + e.ChatterID
-	if command != "!jail" && command != "!adjail" && now.Before(a.cooldowns[cooldown]) {
+	if command != "!jail" && command != "!adjail" && !(command == "!change" && len(fields) == 1) && now.Before(a.cooldowns[cooldown]) {
 		return true, nil
 	}
 	reject := func(message string) (bool, error) {
@@ -71,6 +71,9 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 	arg := strings.TrimPrefix(strings.TrimSpace(strings.Join(fields[1:], " ")), "@")
 	if (command == "!dance" || command == "!leave" || command == "!rejoin" || command == "!adjail") && arg != "" {
 		return reject(command + " takes no arguments.")
+	}
+	if command == "!change" && len(fields) == 1 {
+		return reject("Use !change <type>, for example !change carrot. Types: strawberry, tomato, carrot, eggplant, pumpkin, cucumber. Use !change random to return to automatic selection.")
 	}
 	if m.Left && command != "!rejoin" && command != "!jail" && command != "!adjail" {
 		return reject("Use !rejoin to return to the garden.")

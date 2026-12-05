@@ -41,6 +41,7 @@
   const match=value.trim().match(/^!(dance|leave|rejoin|change|hug|together|jail|adjail)(?:\s+(.+))?$/i);
   if(!match){$('status').textContent='Use !dance, !leave, !rejoin, !change Type, !hug Name, !together [Name], or !jail [Name].';return;}
   const action=match[1].toLowerCase(),name=(match[2]||'').replace(/^@/,'').trim();
+  if(action==='change'&&!name){$('status').textContent=`${m.name}: Use !change <type>, for example !change carrot. Types: strawberry, tomato, carrot, eggplant, pumpkin, cucumber. Use !change random to return to automatic selection.`;return;}
   if(action==='adjail'&&adUntil<=now())return;
   if(['dance','leave','rejoin','adjail'].includes(action)&&name){$('status').textContent=`!${action} does not take a name.`;return;}
   if(action==='rejoin'){

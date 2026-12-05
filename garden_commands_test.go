@@ -260,3 +260,32 @@ func TestGardenRoleEventsAndDisabledList(t *testing.T) {
 		t.Fatal("disabled garden still advertised")
 	}
 }
+
+func TestGardenChangeUsageDuringCooldownAndAfterLeaving(t *testing.T) {
+	for _, left := range []bool{false, true} {
+		a, e, _, now := gardenCommandFixture(t)
+		m := a.garden.Members[e.ChatterID]
+		m.Left = left
+		m.Character = "pumpkin"
+		a.garden.Members[e.ChatterID] = m
+		a.cooldowns["garden:"+e.ChatterID] = now.Add(time.Second)
+		e.Message = json.RawMessage(`{"text":" !ChAnGe  "}`)
+		handled, err := a.gardenCommandLocked("usage", e, now)
+		if !handled || err != nil {
+			t.Fatalf("usage: %v %v", handled, err)
+		}
+		select {
+		case reply := <-a.chatQueue:
+			for _, want := range []string{m.Name + ":", "!change <type>", "!change carrot", "strawberry, tomato, carrot, eggplant, pumpkin, cucumber", "!change random"} {
+				if !strings.Contains(reply.Text, want) {
+					t.Fatalf("missing %q in usage %q", want, reply.Text)
+				}
+			}
+		default:
+			t.Fatal("missing usage reply")
+		}
+		if a.garden.Members[e.ChatterID] != m {
+			t.Fatal("usage changed member")
+		}
+	}
+}

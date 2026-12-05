@@ -73,6 +73,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   assert.equal(await page.locator('[data-character="tomato"]').count(),2);
   assert.equal(await page.locator('[data-name="CoolCucumber"] .wings').count(),1);
   assert.equal(await berry.getAttribute('data-partner'),'CoolCucumber');
+  await send('BerryNice','!change');assert.match(await page.locator('#status').textContent(),/BerryNice: Use !change <type>.*!change carrot.*!change random/);
   await send('BerryNice','!change invalid');assert.match(await page.locator('#status').textContent(),/Choose a type/);
   await send('CoolCucumber','!hug KiwiBern27');
   await berry.locator('.hug-heart').waitFor({state:'visible',timeout:12000});
