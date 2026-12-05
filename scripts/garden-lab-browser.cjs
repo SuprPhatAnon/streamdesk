@@ -97,7 +97,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   assert.equal(await cucumber.getAttribute('data-partner'),'');
   await send('CoolCucumber','!rejoin');assert.equal(await page.locator('.member').count(),4);
   await send('KiwiBern27','!change pumpkin');assert.equal(await page.locator('[data-name="KiwiBern27"]').getAttribute('data-character'),'kiwi');
-  assert.equal(await page.locator('.command-reference code').count(),7);
+  assert.equal(await page.locator('.command-reference code').count(),8);
   await send('BerryNice','!together CoolCucumber');
   await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.partner==='CoolCucumber');
   await page.getByLabel('Jail arrival message',{exact:true}).fill('{user} booked for {remaining}');
@@ -126,6 +126,13 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   assert.equal(await page.evaluate(()=>Object.hasOwn(JSON.parse(localStorage.getItem('streamdesk-garden-lab-choices')),'berrynice')),false);
   await page.getByRole('button',{name:'Remove legend status',exact:true}).click();assert.equal(await berry.getAttribute('data-tier'),'chat');
   await page.getByRole('button',{name:'Reset saved character choices',exact:true}).click();assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('streamdesk-garden-lab-choices'))),{});
+  await page.getByRole('button',{name:'Start new simulated stream',exact:true}).click();
+  await send('BerryNice','!adjail');await page.waitForTimeout(50);assert.equal(await berry.getAttribute('data-jailed'),'false');
+  await page.getByLabel('Simulated ad duration (seconds)',{exact:true}).fill('2');await page.getByRole('button',{name:'Start simulated ad break',exact:true}).click();
+  await send('BerryNice','!adjail');await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.jailed==='true');
+  await page.waitForFunction(()=>document.querySelector('[data-name="BerryNice"]').dataset.jailed==='false');
+  await page.getByLabel('Simulated ad duration (seconds)',{exact:true}).fill('90');await page.getByRole('button',{name:'Start simulated ad break',exact:true}).click();
+  await send('BerryNice','!jail');await send('BerryNice','!adjail');assert.match(await berry.locator('.garden-sentence').textContent(),/^(4:|5:)/,'ad jail must not shorten jail');
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.getByRole('button',{name:'Resume motion',exact:true}).waitFor();
   assert.equal(requests.some(url=>/\/api\/|\/ws(?:\?|$)|twitch/.test(url)),false,'prototype contacted live APIs');
   assert.deepEqual(errors,[]);

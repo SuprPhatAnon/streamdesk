@@ -212,6 +212,9 @@ func TestGardenBrowser(t *testing.T) {
 				if _, err := a.gardenCommandLocked(e.ChatMessageID, e, now); err != nil {
 					t.Error(err)
 				}
+			} else if r.URL.Query().Get("action") == "ad" {
+				a.ads.ActiveStarted = now
+				a.ads.ActiveUntil = now.Add(3 * time.Second)
 			} else if r.URL.Query().Get("action") == "new-stream" {
 				a.commandCounts.StreamID = "browser-new-stream"
 			} else if r.URL.Query().Get("action") == "depart" {

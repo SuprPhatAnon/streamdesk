@@ -25,6 +25,9 @@
 
  </form>
  <p class="hint">!jail [name] adds five minutes with no cooldown; omit the name to jail yourself. Pairs reunite on the same side of the fence. !change random clears a saved choice.</p>
+ <label for="ad-seconds">Simulated ad duration (seconds)</label><input id="ad-seconds" type="number" min="1" max="180" value="90">
+ <button id="start-ad" type="button">Start simulated ad break</button><p id="ad-state" class="hint">No simulated ad break</p>
+ <p class="hint">!adjail sends only the sender to jail until the simulated ad ends. It is ignored when no ad is active and never shortens an existing sentence.</p>
  <label for="jail-message">Jail arrival message</label><input id="jail-message" maxlength="300">
  <label for="jail-extension-message">Jail extension message</label><input id="jail-extension-message" maxlength="300">
  <p class="hint">Local message previews support {user} and {remaining}. These fields do not change your dashboard settings.</p>

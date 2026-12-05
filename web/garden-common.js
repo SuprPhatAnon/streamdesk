@@ -2,7 +2,7 @@
 // Shared visual rules for the live garden and its isolated playground.
 const gardenCommon=Object.freeze({
  types:Object.freeze(['strawberry','tomato','carrot','eggplant','pumpkin','cucumber']),
- commands:Object.freeze(['!dance','!leave','!rejoin','!change <type>','!hug <name>','!together [name]','!jail [name]']),
+ commands:Object.freeze(['!dance','!leave','!rejoin','!change <type>','!hug <name>','!together [name]','!jail [name]','!adjail']),
  jailMilliseconds:300000,
  jailMessage:'{user} was sent to garden jail for 5 minutes!',
  jailExtendedMessage:'{user}’s sentence was extended by 5 minutes! Time left: {remaining}.',

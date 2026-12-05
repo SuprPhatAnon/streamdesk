@@ -11,7 +11,7 @@ import (
 
 func gardenCommand(name string) bool {
 	switch name {
-	case "!dance", "!leave", "!rejoin", "!change", "!hug", "!together", "!jail":
+	case "!dance", "!leave", "!rejoin", "!change", "!hug", "!together", "!jail", "!adjail":
 		return true
 	}
 	return false
@@ -49,12 +49,16 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		return true, nil
 	}
 	command := strings.ToLower(fields[0])
+	// Only confirmed live ads count; overlay ad previews never jail viewers.
+	if command == "!adjail" && (a.ads.ActiveStarted.IsZero() || a.ads.ActiveStarted.After(now) || !a.ads.ActiveUntil.After(now)) {
+		return true, nil
+	}
 	cooldown := "garden:" + e.ChatterID
-	if command != "!jail" && now.Before(a.cooldowns[cooldown]) {
+	if command != "!jail" && command != "!adjail" && now.Before(a.cooldowns[cooldown]) {
 		return true, nil
 	}
 	reject := func(message string) (bool, error) {
-		if command != "!jail" {
+		if command != "!jail" && command != "!adjail" {
 			a.cooldowns[cooldown] = now.Add(2 * time.Second)
 		}
 		select {
@@ -64,10 +68,10 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		return true, nil
 	}
 	arg := strings.TrimPrefix(strings.TrimSpace(strings.Join(fields[1:], " ")), "@")
-	if (command == "!dance" || command == "!leave" || command == "!rejoin") && arg != "" {
+	if (command == "!dance" || command == "!leave" || command == "!rejoin" || command == "!adjail") && arg != "" {
 		return reject(command + " takes no arguments.")
 	}
-	if m.Left && command != "!rejoin" && command != "!jail" {
+	if m.Left && command != "!rejoin" && command != "!jail" && command != "!adjail" {
 		return reject("Use !rejoin to return to the garden.")
 	}
 	if command == "!rejoin" && !m.Left {
@@ -77,7 +81,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 	next.Members = maps.Clone(next.Members)
 	var reply string
 	switch command {
-	case "!jail":
+	case "!jail", "!adjail":
 		target := m
 		if arg != "" {
 			matches := 0
@@ -99,7 +103,14 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		if extended {
 			start = target.JailUntil
 		}
-		target.JailUntil = start.Add(5 * time.Minute)
+		if command == "!adjail" {
+			if !a.ads.ActiveUntil.After(target.JailUntil) {
+				return true, nil
+			}
+			target.JailUntil = a.ads.ActiveUntil
+		} else {
+			target.JailUntil = start.Add(5 * time.Minute)
+		}
 		target.Action = GardenAction{}
 		next.Members[target.ID] = target
 		for id, other := range next.Members {
@@ -107,6 +118,9 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 				other.Action = GardenAction{}
 				next.Members[id] = other
 			}
+		}
+		if command == "!adjail" {
+			break
 		}
 		config := gardenConfig(a.settings.Garden)
 		message := config.JailMessage
@@ -215,7 +229,7 @@ func (a *App) gardenCommandLocked(eventID string, e TwitchEvent, now time.Time) 
 		return true, errors.New("cannot save garden command")
 	}
 	a.garden = next
-	if command != "!jail" {
+	if command != "!jail" && command != "!adjail" {
 		a.cooldowns[cooldown] = now.Add(2 * time.Second)
 	}
 	if reply != "" {

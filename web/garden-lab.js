@@ -7,7 +7,7 @@
  const members = new Map(), departed = new Map();
  let serial=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches, last=0;
  const random=(low,high)=>low+Math.random()*(high-low);
- let clockOffset=0,choices=Object.create(null);
+ let adUntil=0,clockOffset=0,choices=Object.create(null);
  try{const saved=JSON.parse(localStorage.getItem('streamdesk-garden-lab-choices')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))choices=Object.fromEntries(Object.entries(saved).filter(([,type])=>produce.includes(type)))}catch{}
  const now=()=>Date.now()+clockOffset,key=m=>m.name.toLowerCase(),jailed=m=>!!m&&m.jailUntil>now();
  const sameZone=(a,b)=>jailed(a)===jailed(b),partner=m=>m.partner&&sameZone(m,m.partner)?m.partner:null,leader=m=>m.leader&&sameZone(m,m.leader)?m.leader:m;
@@ -30,10 +30,11 @@
  function command(value){
   const id=Number($('command-member').value),m=members.get(id)||departed.get(id);
   if(!m){$('status').textContent='Add a member first.';return;}
-  const match=value.trim().match(/^!(dance|leave|rejoin|change|hug|together|jail)(?:\s+(.+))?$/i);
+  const match=value.trim().match(/^!(dance|leave|rejoin|change|hug|together|jail|adjail)(?:\s+(.+))?$/i);
   if(!match){$('status').textContent='Use !dance, !leave, !rejoin, !change Type, !hug Name, !together [Name], or !jail [Name].';return;}
   const action=match[1].toLowerCase(),name=(match[2]||'').replace(/^@/,'').trim();
-  if(['dance','leave','rejoin'].includes(action)&&name){$('status').textContent=`!${action} does not take a name.`;return;}
+  if(action==='adjail'&&adUntil<=now())return;
+  if(['dance','leave','rejoin','adjail'].includes(action)&&name){$('status').textContent=`!${action} does not take a name.`;return;}
   if(action==='rejoin'){
    if(members.has(id)){$('status').textContent=`${m.name} is already in the garden.`;return;}
    if(members.size>=60){$('status').textContent='The garden is full. Remove someone first.';return;}
@@ -41,11 +42,12 @@
    departed.delete(id);members.set(id,m);$('characters').append(m.node);$('roster').append(m.row);updateCount();draw(m);
    $('status').textContent=`${m.name} rejoined the garden.`;return;
   }
-  if(action==='jail'){
+  if(action==='jail'||action==='adjail'){
    const matches=name?[...members.values()].filter(other=>other.name.toLowerCase()===name.toLowerCase()):members.has(id)?[m]:[];
    if(matches.length!==1){$('status').textContent='Choose a present member by their unique chat name, or !jail for yourself.';return;}
-   const target=matches[0],extended=jailed(target);target.jailUntil=Math.max(now(),target.jailUntil||0)+gardenCommon.jailMilliseconds;
+   const target=matches[0],extended=jailed(target);if(action==='adjail'){if(target.jailUntil>=adUntil)return;target.jailUntil=adUntil}else target.jailUntil=Math.max(now(),target.jailUntil||0)+gardenCommon.jailMilliseconds;
    reset(target);if(target.partner)reset(target.partner);for(const other of members.values())if(other.target===target)reset(other);
+   if(action==='adjail'){$('status').textContent='';return;}
    const template=$(extended?'jail-extension-message':'jail-message').value||(extended?gardenCommon.jailExtendedMessage:gardenCommon.jailMessage);
    $('status').textContent=template.replace(/\{user\}|\{remaining\}/g,token=>token==='{user}'?target.name:gardenCommon.remaining(target.jailUntil,now()));return;
   }
@@ -151,6 +153,7 @@
   m.sprite.style.transform=`scale(${(sx*facing).toFixed(4)},${sy.toFixed(4)})`;
  }
  function frame(now){
+  $('ad-state').textContent=adUntil>Date.now()+clockOffset?'Simulated ad break: '+gardenCommon.remaining(adUntil,Date.now()+clockOffset):'No simulated ad break';
   const dt=paused?0:last?Math.min((now-last)/1000,.05):0;last=now;
   for(const m of members.values())advance(m,dt);
   for(const m of members.values())if(leader(m)!==m){const owner=leader(m);m.x=owner.x+m.offset;m.direction=owner.direction;m.phase=owner.phase;}
@@ -164,11 +167,12 @@
  $('pause').onclick=()=>{paused=!paused;syncPause();};$('clear').onclick=clear;$('demo').onclick=demo;
  $('names').onchange=()=>{$('characters').classList.toggle('hide-names',!$('names').checked);};
  $('advance-time').onclick=()=>{clockOffset+=gardenCommon.jailMilliseconds;for(const m of members.values()){reset(m);draw(m)}$('status').textContent='Local clock advanced five minutes.'};
- $('new-stream').onclick=()=>{for(const m of [...members.values(),...departed.values()]){release(m);m.jailUntil=0;if(m.tier!=='legend')setCharacter(m,choices[key(m)]);if(departed.has(m.id)){departed.delete(m.id);members.set(m.id,m);$('characters').append(m.node);$('roster').append(m.row)}}updateCount();$('status').textContent='New simulated stream: sentences and pairs reset; saved character choices remain.'};
+ $('new-stream').onclick=()=>{adUntil=0;for(const m of [...members.values(),...departed.values()]){release(m);m.jailUntil=0;if(m.tier!=='legend')setCharacter(m,choices[key(m)]);if(departed.has(m.id)){departed.delete(m.id);members.set(m.id,m);$('characters').append(m.node);$('roster').append(m.row)}}updateCount();$('status').textContent='New simulated stream: sentences and pairs reset; saved character choices remain.'};
  $('reset-choices').onclick=()=>{choices=Object.create(null);saveChoices();for(const m of [...members.values(),...departed.values()])setCharacter(m,'random');$('status').textContent='Saved local character choices cleared.'};
  function tierArt(m,tier,image){m.tier=tier;m.size=tiers[tier];m.node.style.width=m.node.style.height=m.size+'px';m.node.dataset.tier=tier;m.sprite.replaceChildren();if(tier!=='legend'&&m.vip)m.sprite.append(picture('wings-v1.png','wings'));const body=picture(tier==='legend'?'kiwi-queen-v1.png':'strawberry-v2.png','body-art');if(image)body.src=image;m.sprite.append(body);if(tier!=='legend'&&m.mod)m.sprite.append(picture('mallet-v1.png','mallet'));m.node.dataset.character=tier==='legend'?'kiwi':'strawberry';if(tier!=='legend')setCharacter(m,choices[key(m)]);m.row.querySelector('small').textContent=tier;m.node.setAttribute('aria-label',`${m.name}, ${tier}`);draw(m)}
  $('promote').onclick=async()=>{const m=members.get(Number($('command-member').value));if(!m){$('status').textContent='Choose a present member first.';return}const file=$('legend-art').files[0];let url;if(file){if(!['image/png','image/jpeg','image/gif'].includes(file.type)||file.size>8*1024*1024){$('status').textContent='Use PNG, JPEG, or GIF up to 8 MiB.';return}try{url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const img=new Image();img.src=url;await img.decode();if(img.naturalWidth>2048||img.naturalHeight>2048)throw new Error();}catch{$('status').textContent='Use a valid image up to 2048 × 2048 pixels.';return}}
  m.artURL=url;delete choices[key(m)];saveChoices();tierArt(m,'legend',url);$('status').textContent=`${m.name} is a local legend. Previous character choice cleared.`};
  $('demote').onclick=()=>{const m=members.get(Number($('command-member').value));if(!m||m.tier!=='legend'){$('status').textContent='Choose a present legend first.';return}delete choices[key(m)];saveChoices();m.artURL=null;tierArt(m,m.originalTier);$('status').textContent=`${m.name} returned to automatic characters.`};
+ $('start-ad').onclick=()=>{const seconds=Number($('ad-seconds').value);if(!Number.isInteger(seconds)||seconds<1||seconds>180){$('status').textContent='Choose an ad duration from 1 to 180 seconds.';return}adUntil=now()+seconds*1000;};
  syncPause();demo();requestAnimationFrame(frame);
 })();

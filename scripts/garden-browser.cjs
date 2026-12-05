@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await obs.waitForFunction(()=>document.querySelectorAll('.garden-member').length===4&&[...document.querySelectorAll('.garden-sprite img')].every(i=>i.complete&&i.naturalWidth));
  assert.deepEqual(await obs.locator('.garden-member').evaluateAll(ns=>ns.map(n=>parseInt(n.style.width))),[48,57,72,99]);
  assert.equal(await obs.locator('.garden-wings').count(),2);assert.equal(await obs.locator('.garden-mallet').count(),1);
- assert.equal(await obs.locator('[data-tier=legend] img').count(),1);assert.equal(await obs.locator('.garden-ground code').count(),7);
+ assert.equal(await obs.locator('[data-tier=legend] img').count(),1);assert.equal(await obs.locator('.garden-ground code').count(),8);
  // Dashboard-managed legendary members use owner uploads and update active OBS members.
  const addLegend=page.locator('.legend-editor[data-login=""]');
  await addLegend.getByLabel('Twitch username',{exact:true}).fill('VIPFriend');
@@ -67,6 +67,9 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await context.request.post(base+'/test-garden?action=new-stream');await context.request.post(base+'/test-garden');
  await obs.waitForFunction(()=>document.querySelector('[data-id="100"]').dataset.jailed==='false');
  assert.equal(await member('100').getAttribute('data-character'),'carrot','explicit choice survives a new stream');
+ await command('100','!adjail');assert.equal(await member('100').getAttribute('data-jailed'),'false');
+ await context.request.post(base+'/test-garden?action=ad');await command('100','!adjail');await obs.waitForFunction(()=>document.querySelector('[data-id="100"]').dataset.jailed==='true');
+ await obs.waitForFunction(()=>document.querySelector('[data-id="100"]').dataset.jailed==='false');
  await command('100','!change random');await obs.reload();await member('100').waitFor();
  assert.ok(['strawberry','tomato','carrot','eggplant','pumpkin','cucumber'].includes(await member('100').getAttribute('data-character')));
  await command('100','!change carrot');await obs.waitForFunction(()=>document.querySelector('[data-id="100"]').dataset.character==='carrot');
