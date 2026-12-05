@@ -22,25 +22,39 @@ type NumberGuess struct {
 	Value int    `json:"value"`
 	Order uint64 `json:"order"`
 }
+type NumberGameWins struct {
+	Name    string            `json:"name"`
+	Total   uint64            `json:"total"`
+	Streams map[string]uint64 `json:"streams"`
+}
+type NumberGameScore struct {
+	Total     uint64 `json:"total"`
+	Stream    uint64 `json:"stream"`
+	HasStream bool   `json:"hasStream"`
+}
 type NumberGame struct {
-	ChannelID string                 `json:"channelId"`
-	Visible   bool                   `json:"visible"`
-	Finished  bool                   `json:"finished"`
-	Limit     int                    `json:"limit"`
-	Target    int                    `json:"target"`
-	EndsAt    time.Time              `json:"endsAt"`
-	Sequence  uint64                 `json:"sequence"`
-	Guesses   map[string]NumberGuess `json:"guesses"`
-	Receipts  map[string]bool        `json:"receipts"`
+	StreamID  string                    `json:"streamId,omitempty"`
+	Wins      map[string]NumberGameWins `json:"wins,omitempty"`
+	Scored    bool                      `json:"scored,omitempty"`
+	ChannelID string                    `json:"channelId"`
+	Visible   bool                      `json:"visible"`
+	Finished  bool                      `json:"finished"`
+	Limit     int                       `json:"limit"`
+	Target    int                       `json:"target"`
+	EndsAt    time.Time                 `json:"endsAt"`
+	Sequence  uint64                    `json:"sequence"`
+	Guesses   map[string]NumberGuess    `json:"guesses"`
+	Receipts  map[string]bool           `json:"receipts"`
 }
 type NumberGameView struct {
-	Visible  bool          `json:"visible"`
-	Finished bool          `json:"finished"`
-	Limit    int           `json:"limit"`
-	EndsAt   time.Time     `json:"endsAt"`
-	Guesses  []NumberGuess `json:"guesses"`
-	Target   *int          `json:"target,omitempty"`
-	Winner   *NumberGuess  `json:"winner,omitempty"`
+	WinnerWins *NumberGameScore `json:"winnerWins,omitempty"`
+	Visible    bool             `json:"visible"`
+	Finished   bool             `json:"finished"`
+	Limit      int              `json:"limit"`
+	EndsAt     time.Time        `json:"endsAt"`
+	Guesses    []NumberGuess    `json:"guesses"`
+	Target     *int             `json:"target,omitempty"`
+	Winner     *NumberGuess     `json:"winner,omitempty"`
 }
 
 func numberGameCommand(name string) bool { return name == "!startgame" || name == "!resetgame" }
@@ -85,6 +99,10 @@ func (g NumberGame) view() NumberGameView {
 			}
 		}
 	}
+	if v.Winner != nil && g.Scored {
+		wins := g.Wins[v.Winner.ID]
+		v.WinnerWins = &NumberGameScore{Total: wins.Total, Stream: wins.Streams[g.StreamID], HasStream: g.StreamID != ""}
+	}
 	return v
 }
 func (a *App) saveNumberGameLocked(g NumberGame) error {
@@ -107,6 +125,24 @@ func (a *App) finishNumberGameLocked(now time.Time) error {
 		return nil
 	}
 	g.Finished = true
+	if winner := g.view().Winner; winner != nil {
+		g.Wins = maps.Clone(g.Wins)
+		if g.Wins == nil {
+			g.Wins = map[string]NumberGameWins{}
+		}
+		wins := g.Wins[winner.ID]
+		wins.Name = winner.Name
+		wins.Total++
+		wins.Streams = maps.Clone(wins.Streams)
+		if wins.Streams == nil {
+			wins.Streams = map[string]uint64{}
+		}
+		if g.StreamID != "" {
+			wins.Streams[g.StreamID]++
+		}
+		g.Wins[winner.ID] = wins
+		g.Scored = true
+	}
 	if err := a.saveNumberGameLocked(g); err != nil {
 		return err
 	}
@@ -114,6 +150,13 @@ func (a *App) finishNumberGameLocked(now time.Time) error {
 	message := fmt.Sprintf("Number game: the number was %d. No guesses this round!", g.Target)
 	if v.Winner != nil {
 		message = fmt.Sprintf("Number game: the number was %d! %s wins with %d. Closest guess wins; ties go to the earliest current guess.", g.Target, v.Winner.Name, v.Winner.Value)
+		if v.WinnerWins != nil {
+			if v.WinnerWins.HasStream {
+				message += fmt.Sprintf(" Wins: %d this stream; %d total.", v.WinnerWins.Stream, v.WinnerWins.Total)
+			} else {
+				message += fmt.Sprintf(" Wins: %d total.", v.WinnerWins.Total)
+			}
+		}
 	}
 	a.numberGameReplyLocked(message)
 	return nil
@@ -152,7 +195,7 @@ func (a *App) numberGameChatLocked(eventID string, e TwitchEvent, now time.Time)
 			if len(fields) != 2 {
 				return usage()
 			}
-			return true, a.saveNumberGameLocked(NumberGame{ChannelID: a.channelID})
+			return true, a.saveNumberGameLocked(NumberGame{ChannelID: a.channelID, Wins: a.numberGame.Wins})
 		}
 		if len(fields) != 3 {
 			return usage()
@@ -169,7 +212,10 @@ func (a *App) numberGameChatLocked(eventID string, e TwitchEvent, now time.Time)
 		if err != nil {
 			return true, errors.New("cannot choose game number")
 		}
-		g := NumberGame{ChannelID: a.channelID, Visible: true, Limit: limit, Target: int(target.Int64()), EndsAt: now.Add(3 * time.Minute), Guesses: map[string]NumberGuess{}, Receipts: map[string]bool{}}
+		g := NumberGame{ChannelID: a.channelID, Wins: a.numberGame.Wins, Visible: true, Limit: limit, Target: int(target.Int64()), EndsAt: now.Add(3 * time.Minute), Guesses: map[string]NumberGuess{}, Receipts: map[string]bool{}}
+		if a.commandCounts.Live && a.streamError == "" && !a.streamChecked.IsZero() && now.Sub(a.streamChecked) <= 45*time.Second {
+			g.StreamID = a.commandCounts.StreamID
+		}
 		if err := a.saveNumberGameLocked(g); err != nil {
 			return true, err
 		}

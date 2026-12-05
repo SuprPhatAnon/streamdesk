@@ -15,6 +15,9 @@ func TestNumberGameBrowser(t *testing.T) {
 		t.Skip("optional browser verification")
 	}
 	a, _ := gameFixture(t)
+	a.commandCounts.Live = true
+	a.commandCounts.StreamID = "browser-stream"
+	a.streamChecked = time.Now()
 	password := "test-only-dashboard-password"
 	if err := setDashboardPassword(a.dir, password); err != nil {
 		t.Fatal(err)

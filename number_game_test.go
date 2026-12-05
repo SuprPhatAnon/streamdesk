@@ -264,3 +264,98 @@ func TestNumberGameEventRoutingAndDedup(t *testing.T) {
 		t.Fatal("guess event not routed")
 	}
 }
+
+func TestNumberGameWinsPersistAcrossRoundsAndStreams(t *testing.T) {
+	a, now := gameFixture(t)
+	a.commandCounts.Live = true
+	a.commandCounts.StreamID = "stream-a"
+	play := func() {
+		t.Helper()
+		a.streamChecked = now
+		gameSend(t, a, a.channelID, "!startgame number 100", now)
+		gameSend(t, a, "winner", "42", now)
+		if err := a.finishNumberGameLocked(now.Add(3 * time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+		now = now.Add(4 * time.Minute)
+	}
+	play()
+	if got := a.numberGame.view().WinnerWins; got == nil || got.Total != 1 || got.Stream != 1 || !got.HasStream {
+		t.Fatalf("first score: %+v", got)
+	}
+	if err := a.finishNumberGameLocked(now); err != nil {
+		t.Fatal(err)
+	}
+	gameSend(t, a, a.channelID, "!resetgame number", now)
+	if a.numberGame.Wins["winner"].Total != 1 {
+		t.Fatal("reset cleared wins")
+	}
+	play()
+	if a.numberGame.view().WinnerWins.Total != 2 || a.numberGame.view().WinnerWins.Stream != 2 {
+		t.Fatal("second win not accumulated")
+	}
+	b, err := newApp(a.dir, a.addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a = b
+	a.credentials.UserID = a.channelID
+	a.commandCounts.Live = true
+	a.commandCounts.StreamID = "stream-b"
+	play()
+	wins := a.numberGame.Wins["winner"]
+	if wins.Total != 3 || wins.Streams["stream-a"] != 2 || wins.Streams["stream-b"] != 1 {
+		t.Fatalf("stream history: %+v", wins)
+	}
+	// Restarting a completed round never awards it again.
+	if err := a.finishNumberGameLocked(now); err != nil {
+		t.Fatal(err)
+	}
+	if a.numberGame.Wins["winner"].Total != 3 {
+		t.Fatal("duplicate completion awarded")
+	}
+	a.streamChecked = now
+	gameSend(t, a, a.channelID, "!startgame number 100", now)
+	gameSend(t, a, "winner", "42", now)
+	gameSend(t, a, a.channelID, "!resetgame number", now)
+	if a.numberGame.Wins["winner"].Total != 3 {
+		t.Fatal("cancel awarded a win")
+	}
+	a.commandCounts.Live = false
+	play()
+	if a.numberGame.view().WinnerWins.HasStream || a.numberGame.Wins["winner"].Total != 4 || a.numberGame.Wins["winner"].Streams["stream-b"] != 1 {
+		t.Fatal("offline round counted against previous stream")
+	}
+}
+func TestNumberGameWinRollbackAndStreamBoundary(t *testing.T) {
+	a, now := gameFixture(t)
+	a.commandCounts.Live = true
+	a.commandCounts.StreamID = "start-stream"
+	a.streamChecked = now
+	gameSend(t, a, a.channelID, "!startgame number 100", now)
+	gameSend(t, a, "winner", "42", now)
+	a.commandCounts.StreamID = "next-stream"
+	path := filepath.Join(a.dir, "number-game.json")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.finishNumberGameLocked(now.Add(3 * time.Minute)); err == nil {
+		t.Fatal("expected save error")
+	}
+	if a.numberGame.Scored || a.numberGame.Wins["winner"].Total != 0 {
+		t.Fatal("failed save awarded win")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.finishNumberGameLocked(now.Add(3 * time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	wins := a.numberGame.Wins["winner"]
+	if wins.Total != 1 || wins.Streams["start-stream"] != 1 || wins.Streams["next-stream"] != 0 {
+		t.Fatal("win attributed to wrong stream")
+	}
+}

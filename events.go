@@ -84,12 +84,20 @@ func (a *App) processEvent(id, kind string, e TwitchEvent, test bool) (err error
 		c, ok := a.matchingChatCommandLocked(e)
 		_, greet := a.matchingFirstChatLocked(e)
 		gardenSync := a.gardenChatEligible(e) && a.credentials.ClientID != "" && (a.streamChecked.IsZero() || time.Since(a.streamChecked) > 30*time.Second || !a.commandCounts.Live)
+		fields := strings.Fields(messageText(e.Message))
+		gameModerator := e.ChatterID == a.channelID
+		for _, badge := range e.Badges {
+			if badge.SetID == "moderator" {
+				gameModerator = true
+			}
+		}
+		gameSync := gameModerator && len(fields) > 0 && strings.EqualFold(fields[0], "!startgame") && e.BroadcasterID == a.channelID && e.ChatterID != a.botID && a.credentials.ClientID != "" && (e.SourceBroadcasterID == "" || e.SourceBroadcasterID == a.channelID)
 		a.mu.Unlock()
-		if (ok && c.Counters) || greet || gardenSync {
+		if (ok && c.Counters) || greet || gardenSync || gameSync {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			err = a.syncCurrentStream(ctx)
 			cancel()
-			if err != nil && ((ok && c.Counters) || greet) {
+			if err != nil && ((ok && c.Counters) || greet || gameSync) {
 				return err
 			}
 			err = nil

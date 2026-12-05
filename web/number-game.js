@@ -26,6 +26,7 @@ function createNumberGame(root){
   help.textContent=state.finished?'Round complete. Thanks for playing!':`Type a whole number from 0 to ${state.limit-1} in chat. Send another number to change your guess.`;
   result.hidden=!state.finished;
   result.textContent=state.finished?(state.winner?`${state.winner.name} wins with ${state.winner.value}! The number was ${state.target}.`:`The number was ${state.target}. No guesses this round.`):'';
+  if(state.finished&&state.winnerWins){const wins=state.winnerWins;result.textContent+=` Wins: ${wins.hasStream?`${wins.stream} this stream · `:''}${wins.total} total.`;}
   points.replaceChildren();ticks.replaceChildren();
   for(let i=0;i<=4;i++){const n=Math.round((state.limit-1)*i/4);if([...ticks.children].some(t=>t.textContent===String(n)))continue;const tick=make('span','',String(n));tick.style.left=`${n/(state.limit-1)*100}%`;ticks.append(tick)}
   for(const g of state.guesses||[]){const dot=make('span','number-game-dot');dot.style.left=`${g.value/(state.limit-1)*100}%`;dot.dataset.id=g.id;dot.dataset.value=g.value;dot.title=`${g.name}: ${g.value}`;if(state.winner?.id===g.id)dot.classList.add('winner');points.append(dot)}
