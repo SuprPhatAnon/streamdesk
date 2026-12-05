@@ -1,0 +1,4 @@
+Tool: built-in image_gen; transparent_background=true
+Edit source: assets/pixel-characters/garden/thumb-shorts-v1.png
+
+Edit this pixel-art thumb character. Change ONLY the mouth: replace the open mouth and pink tongue with a simple closed-mouth smile, a single dark brown curved pixel line, with no tongue, no teeth, and no open mouth interior. Preserve the eyes, eyebrows, cheeks, thumbnail, body, arms, feet, stained tan shorts, pose, proportions, pixel art style, colors, framing and transparent background exactly. Keep all other details unchanged.

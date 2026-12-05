@@ -1,0 +1,40 @@
+const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome-stable',args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({ignoreHTTPSErrors:true,httpCredentials:{username:'bryan',password:JSON.parse(fs.readFileSync(process.env.STREAMDESK_TEST_PASSWORD_FILE,'utf8'))},viewport:{width:1440,height:900}});
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.goto(process.env.STREAMDESK_TEST_URL+'/live');
+  const url=await page.evaluate(async()=>(await(await fetch('/api/overlay-url')).json()).url);
+  const obs=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:720}}),overlay=await obs.newPage();
+  overlay.on('pageerror',e=>errors.push(e.message));
+  await overlay.goto(url);await overlay.waitForFunction(()=>socket?.readyState===WebSocket.OPEN);
+  await page.getByText('Start a prediction',{exact:true}).click();
+  await page.getByLabel('Prediction question').fill('Will we survive?');
+  await page.getByLabel('Outcomes — one per line').fill(['Yes','No'].join(String.fromCharCode(10)));
+  await page.getByRole('button',{name:'Start prediction',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#prediction-status').textContent==='Open');
+  await overlay.locator('#prediction-overlay').waitFor({state:'visible'});
+  await overlay.waitForFunction(()=>document.querySelector('#prediction-overlay').textContent.includes('75%'));
+  assert.match(await overlay.locator('#prediction-overlay').textContent(),/Yes 75%/);
+  assert.match(await overlay.locator('#prediction-overlay').textContent(),/No 25%/);
+  const widths=await overlay.locator('.prediction-segment').evaluateAll(nodes=>nodes.map(n=>n.style.width));
+  assert.deepEqual(widths,['75%','25%']);
+  assert.equal((await obs.request.patch(process.env.STREAMDESK_TEST_URL+'/api/predictions/prediction',{headers:{'X-Streamdesk':'1'},data:{status:'CANCELED'}})).status(),401);
+  await page.getByRole('button',{name:'Lock entries',exact:true}).click();
+  await overlay.waitForFunction(()=>document.querySelector('#prediction-overlay').textContent.includes('Locked'));
+  await page.getByLabel('Winning outcome').selectOption('yes');
+  await page.getByRole('button',{name:'Resolve winner',exact:true}).click();
+  await overlay.waitForFunction(()=>document.querySelector('#prediction-overlay').textContent.includes('Winner: Yes'));
+  await overlay.screenshot({path:'/tmp/streamdesk-prediction-overlay.png'});
+  await page.screenshot({path:'/tmp/streamdesk-prediction-live.png'});
+  await overlay.reload();await overlay.waitForFunction(()=>document.querySelector('#prediction-overlay').textContent.includes('Winner: Yes'));
+  assert.deepEqual(await page.evaluate(()=>predictionView.percentages([{channel_points:1},{channel_points:1},{channel_points:1}])),[34,33,33]);
+  assert.deepEqual(await page.evaluate(()=>predictionView.percentages([{channel_points:0},{channel_points:0}])),[0,0]);
+  assert.equal(await page.evaluate(()=>predictionView.visible({status:'RESOLVED',ended_at:new Date(Date.now()-16000).toISOString()},Date.now())),false);
+  assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),'live page vertical overflow');
+  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
+  assert.deepEqual(errors,[]);
+  console.log('Prediction browser passed: create, lock, resolve, 75/25 overlay, read-only access, reconnect, percentage rounding, result expiry and responsive layout. Mock Twitch only.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

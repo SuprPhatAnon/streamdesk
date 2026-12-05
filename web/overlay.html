@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <title>Streamdesk overlay</title>
+    <link rel="stylesheet" href="/static/overlay.css" />
+    <script src="/static/prediction-display.js" defer></script>
+    <script src="/static/emote-bounce.js" defer></script>
+    <script src="/static/garden-common.js" defer></script>
+    <script src="/static/garden.js" defer></script>
+    <script src="/static/overlay.js" defer></script>
+  </head>
+  <body>
+    <div id="emote-bounce" aria-hidden="true"></div>
+    <div id="chat-garden" hidden aria-label="Chat garden"></div>
+    <img id="checkin-card" hidden alt="" />
+    <video id="alert-video" hidden playsinline preload="auto"></video>
+    <audio id="alert-audio" preload="auto"></audio>
+    <audio id="ad-warning-audio" preload="auto"></audio>
+    <audio id="alert-speech" preload="auto"></audio>
+    <div id="alert" class="widget top-right" hidden>
+      <div class="alert-icon" id="alert-icon">✧</div>
+      <div class="alert-content">
+        <div id="alert-kind"></div>
+        <div id="alert-message"></div>
+        <div id="alert-detail"></div>
+      </div>
+      <div id="alert-progress"></div>
+    </div>
+    <div id="ad" class="widget bottom-left" hidden>
+      <span class="ad-indicator"></span>
+      <div>
+        <span id="ad-label">Ad break · back in</span
+        ><strong id="ad-time">0:00</strong>
+      </div>
+      <div class="ad-track"><div id="ad-progress"></div></div>
+    </div>
+    <div id="prediction-overlay" class="widget" hidden aria-label="Prediction status"></div>
+  </body>
+</html>

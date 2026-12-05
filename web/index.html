@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <title>Streamdesk · Control room</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/media.js" defer></script>
+    <script src="/static/dashboard.js" defer></script>
+    <script src="/static/admin.js" defer></script>
+    <script src="/static/rewards.js" defer></script>
+    <script src="/static/garden-legends.js" defer></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="/"
+        >▧ <span>streamdesk<span class="brand-dot">.</span></span></a
+      >
+      <div class="side-label">YOUR CONTROL ROOM</div>
+      <a class="button live-control-link" href="/live">Open live control ↗</a>
+      <nav id="dashboard-navigation" aria-label="Dashboard sections"></nav>
+      <div class="aside-footer">
+        <span class="live-dot"></span> Stream dashboard<small
+          >Settings, alerts, and chat in one place.</small
+        >
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">STREAM TOOLS / CONTROL ROOM</div>
+          <h1 id="dashboard-title">Overview</h1>
+          <p>
+            <span id="dashboard-description">Preview your overlay and see recent activity.</span>
+          </p>
+        </div>
+        <div id="connection-pill" class="pill">Not connected</div>
+      </header>
+      <div id="notice" role="status" class="notice" hidden></div>
+      <div id="dashboard-tabs"></div>
+      <section id="overview" class="overview">
+        <div class="panel preview-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">LIVE CANVAS</span>
+              <h2>On-stream preview</h2>
+            </div>
+            <span id="socket-status" class="muted">Connecting…</span>
+          </div>
+          <div id="preview-frame">
+            <div class="preview-scene">
+              <span>YOUR STREAM GOES HERE</span
+              ><strong>Stay in the moment.</strong>
+              <p>Alerts appear over your content.</p>
+              <div class="scene-orbit"></div>
+            </div>
+            <iframe
+              id="preview"
+              src="/overlay"
+              title="Live overlay preview"
+            ></iframe>
+          </div>
+          <div class="test-bar">
+            <span>Send test to OBS</span
+            ><button data-test="follow">Follow</button
+            ><button data-test="bits">Bits</button
+            ><button data-test="subscription">Sub</button
+            ><button data-test="raid">Raid</button><button data-test="gift">Gift</button
+            ><button data-test="resub">Resub</button
+            ><button data-test="redeem">Redeem</button
+            ><button data-test="ad">30s ad</button
+            ><button id="clear">Clear</button>
+          </div>
+          <div class="overlay-url">
+            <div>
+              <span class="eyebrow">OBS BROWSER SOURCE · 1280 × 720</span
+              ><code id="overlay-url"></code>
+            </div>
+            <button id="copy-url">Copy URL</button>
+          </div>
+        </div>
+        <div class="panel activity">
+          <div class="panel-heading">
+            <h2>Recent activity</h2>
+            <span class="tag">LIVE</span>
+          </div>
+          <div id="activity-list">
+            <p class="empty">
+              Your next stream moment will appear here. Try an alert to see it
+              in action.
+            </p>
+          </div>
+        </div>
+      </section>
+      <label class="panel">Preview viewer message (optional)<input id="preview-text" maxlength="240" placeholder="Text you enter here is used only for previews" /></label>
+      <form id="settings-form">
+        <section id="garden-settings">
+          <div class="section-heading"><div><h2>Chat garden</h2><p>Pixel-art characters for active chatters. Followers and subscribers grow larger; moderators carry mallets and VIPs have wings.</p></div></div>
+          <div class="panel"><div id="garden-controls" class="reward-editor"></div><p class="hint">Characters hop along the ground, facing their travel direction. KiwiBern27 uses her custom legend artwork. Names appear above each character. The roster survives restarts and starts fresh each broadcast; presence follows Twitch’s chat-member list. Groups larger than 60 cycle through pages, keeping pairs together. Save before previewing.</p><p class="hint">Chat commands: !dance, !leave, !rejoin, !change &lt;type&gt;, !hug &lt;name&gt;, !together [name], !jail [name]. Types: strawberry, tomato, carrot, eggplant, pumpkin, cucumber, random. Chosen characters persist across streams until changed, replaced by legend artwork, or reset with !change random. Paired members share actions on the same side of the jail fence. !jail [name] adds five minutes with no cooldown; omit the name to jail yourself. Saved pairs reunite when both are free or both jailed. !leave still ends a pairing. Legends keep their custom artwork.</p><a href="/garden-lab" target="_blank" rel="noopener">Open garden playground</a><button id="preview-garden" type="button">Preview saved garden</button><p class="hint">Preview shows the garden tiers, role addons, and your saved legendary members for 30 seconds in OBS without changing the real garden or sending chat. Clear in Overview ends the preview.</p></div>
+          <div class="panel"><div class="section-heading"><h3>Legendary members</h3><button id="reload-legends" type="button">Reload members</button></div><p class="hint">Assign custom artwork to a Twitch username. Legends use the largest size without addons. Save each member here; changes apply immediately. PNG, JPEG, or GIF up to 8 MiB and 2048 × 2048 pixels. Transparent PNG works best; animated GIFs use their first frame.</p><div id="garden-legends"></div><p id="legend-status" role="status" aria-live="polite"></p></div>
+        </section>
+        <section id="alerts">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">MAKE IT YOURS</span>
+              <h2>Alerts & rewards</h2>
+            </div>
+            
+          </div>
+          <div class="panel layout-settings">
+            <label class="switch-label"
+              ><input id="enabled" type="checkbox" /> Enable alerts</label
+            ><label>Alert position<select id="position"></select></label
+            ><label
+              >Scale <span id="scale-value"></span
+              ><input
+                id="scale"
+                type="range"
+                min="50"
+                max="150"
+                step="5" /></label
+            ><label class="switch-label"
+              ><input id="sound" type="checkbox" /> Play alert chime</label
+            ><label
+              >Volume<input id="volume" type="range" min="0" max="100"
+            /></label>
+          </div>
+          <section class="panel"><h3>Bouncing chat emotes</h3><div id="emote-bounce-settings" class="card-fields"></div><p class="hint">Twitch, BTTV, and 7TV emotes animate across OBS. Events launch channel-emote bursts using the selected effect; disabled alert rules do not trigger bursts. Save before previewing. Clear, disabling alerts, and chat moderation remove active emotes. Up to 8 per message and 20 per second; extras are dropped. Event bursts use the saved burst count; burst effects replace the oldest when the screen is full (plain bounce drops extras).</p><button id="preview-emotes" type="button">Preview saved emote bounce</button></section>
+          <section class="panel"><div id="media-library"></div></section>
+          <div id="alert-cards" class="alert-grid"></div>
+          <section class="panel"><h3>Subscription tiers</h3><p class="hint">Customize Prime and Tier 1, 2, or 3 for new subscriptions and resubs. Each can have its own message, video, sound, and duration. Unchecked tiers use the corresponding default subscription alert; the default alert’s enable toggle remains the master switch. Gift batches keep their separate alert.</p><div id="subscription-tier-list"></div></section>
+          <section class="panel"><h3>Bits amount overrides</h3><p class="hint">Exact matches take priority, then the highest matching minimum. Disabled overrides are skipped. The main Bits &amp; cheers toggle controls all bits alerts; its minimum applies only when no override matches.</p><div id="bit-rule-list"></div><button id="add-bit-rule" type="button">+ Add bits override</button></section>
+          <div class="panel rewards-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Channel point rewards</h2>
+                <p>
+                  Customize alerts and per-viewer check-in actions for individual Twitch rewards. Other rewards
+                  use the default Channel point redeems alert.
+                </p>
+              </div>
+              <button id="load-rewards" type="button">Load from Twitch</button>
+            </div>
+            <div id="reward-picker"></div>
+            <div id="reward-list"></div>
+            <p class="hint">
+              These settings control alerts and check-ins. Open the Manage rewards tab to change rewards on Twitch.
+            </p>
+          </div>
+          <div class="panel ad-settings">
+            <div>
+              <span class="eyebrow">A MOMENT TO RESET</span>
+              <h2>Ad break countdown</h2>
+              <p>
+                Appears during a Twitch midroll break and disappears when its
+                timer ends.
+              </p>
+              <small
+                >Based on Twitch’s channel-wide ad event; individual viewers may
+                see different ads.</small
+              >
+            </div>
+            <div class="ad-fields">
+              <label class="switch-label"
+                ><input id="ads-enabled" type="checkbox" /> Show
+                countdown</label
+              ><label
+                >Countdown label<input id="ad-label" maxlength="100" /></label
+              ><label>Position<select id="ad-position"></select></label>
+            </div>
+          </div>
+        </section>
+        <section id="first-chats">
+          <div class="section-heading">
+            <div><h2>First-chat greetings</h2><p>Welcome specific users on their first chat each stream. Choose an OBS alert, a bot message, or both.</p></div>
+            <button id="add-first-chat" type="button">+ Add user</button>
+          </div>
+          <p class="hint">Use their Twitch username, not their display name. Live streams only; each user is greeted once per broadcast, even after a restart. {user} and {channel} work in both messages. Save changes before previewing. Previews play only the alert and never send chat.</p>
+          <div id="first-chat-list"></div>
+        </section>
+        <section id="commands">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">KEEP THE CONVERSATION GOING</span>
+              <h2>Chat commands</h2>
+              <p>
+                Reply as {{BOT_NAME}} and optionally play video or audio alerts. Commands never change
+                settings.
+              </p>
+            </div>
+            <button id="add-command" type="button">+ Add command</button>
+          </div>
+          <div class="panel">
+            <p id="builtin-commands" class="hint">Built in: <strong>!deathstats</strong> shows average deaths per tracked stream and MTD/YTD totals from !dead (Eastern Time; 5-second cooldown). <strong>!watchtime</strong> shows your lifetime live-chat watch-time estimate (5-second cooldown). <strong>!commands</strong> lists all enabled commands, including itself. Moderator-only commands are marked (mods). Updates automatically; 15-second cooldown. <strong>!so username</strong> or <strong>!so @username</strong> sends a native Twitch shoutout as {{BOT_NAME}} (moderators and broadcaster only). Garden: <strong>!dance</strong>, <strong>!leave</strong>, <strong>!rejoin</strong>, <strong>!change &lt;type&gt;</strong>, <strong>!hug &lt;name&gt;</strong>, <strong>!together [name]</strong> (2-second per-member cooldown), <strong>!jail [name]</strong> (everyone; no cooldown; five minutes per use). Live stream only.</p>
+            <p id="command-counter-state" class="hint"></p>
+            <div id="command-list"></div>
+            <p class="hint">
+              Use {user} for the chatter’s name and {channel} for your channel.
+              Enable counters and use {lifetime} and {stream} in the reply.
+              Cooldowns apply to everyone per command.
+            </p>
+          </div>
+        </section>
+
+      </form>
+      <form id="legend-editor-form" hidden></form>
+      <section id="reward-management" class="panel reward-management">
+        <div class="panel-heading"><div><h2>Manage Twitch rewards</h2><p>Enable, disable, pause, and edit rewards created by Streamdesk.</p></div><button id="refresh-managed-rewards" type="button">Refresh rewards</button></div>
+        <p id="reward-management-notice" class="hint" role="status"></p>
+        <details><summary>Create a reward</summary><div id="create-reward-editor"></div></details>
+        <p class="hint">Twitch-created rewards can be copied into Streamdesk. Copies start disabled with a new ID and title. Disable the original in Twitch before enabling its replacement. Custom reward images must be set in Twitch.</p>
+        <h3>Automatic game groups</h3><p class="hint">Matching game groups are enabled; other automatic groups are disabled, even while offline. Ungrouped rewards stay manual. Pause remains a manual control.</p><p id="reward-group-status" class="hint" role="status"></p><div id="reward-group-list"></div><details><summary>New game group</summary><div id="new-reward-group"></div></details>
+        <div id="managed-reward-list"><p class="hint">Refresh rewards to load availability and ownership.</p></div>
+      </section>
+      <section id="connection">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">READY WHEN YOU ARE</span>
+            <h2>Twitch connection</h2>
+          </div>
+        </div>
+        <div class="panel connection-panel">
+          <div>
+            <h3 id="account-name">Connect your channel</h3>
+            <p id="twitch-message">
+              Authorize {{STREAMER_NAME}} for channel features and reading chat.
+            </p>
+            <div class="connection-actions">
+              <a class="button primary" href="/auth/twitch">Connect {{STREAMER_LOGIN}}</a
+              ><a class="button" href="/auth/twitch?role=bot">Connect {{BOT_NAME}}</a><button id="disconnect">Disconnect locally</button>
+            </div>
+            <p class="muted">{{STREAMER_NAME}} handles channel management and events. {{BOT_NAME}} sends chat replies and requests moderator permissions. Reconnect it to approve new permissions; Twitch moderator status is a separate channel role.</p>
+            <p id="bot-status" class="muted">Connect {{BOT_NAME}} to enable chat replies.</p>
+            <details>
+              <summary>Application setup</summary>
+              <p>
+                Create a confidential application in the
+                <a
+                  href="https://dev.twitch.tv/console/apps"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Twitch developer console</a
+                >. Add this exact OAuth redirect URL:
+              </p>
+              <code id="redirect-uri"></code>
+              <form id="app-form">
+                <label
+                  >Client ID<input
+                    id="client-id"
+                    required
+                    autocomplete="off" /></label
+                ><label
+                  >Client secret<input
+                    id="client-secret"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Saved secrets are never displayed" /></label
+                ><button type="submit">Save application</button>
+              </form>
+              <p class="hint">
+                No stream key needed. Credentials stay on the server, outside
+                the browser.
+              </p>
+            </details>
+          </div>
+          <div>
+            <h3>Event subscriptions</h3>
+            <div id="subscription-list" class="subscriptions">
+              <p class="muted">Connect Twitch to see event status.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="save-footer" id="dashboard-save-bar">
+        <div><strong id="save-status" role="status">All changes saved</strong><span>Dashboard settings save together across tabs.</span></div>
+        <div class="save-actions"><a class="button" href="#overview" data-dashboard-route="overview">Preview &amp; test</a><button id="save-settings" class="primary" type="submit" form="settings-form" disabled>Save all changes</button></div>
+      </div>
+      <footer>STREAMDESK <span>Less managing. More streaming.</span></footer>
+    </main>
+  </body>
+</html>

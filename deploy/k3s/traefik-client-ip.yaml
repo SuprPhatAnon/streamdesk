@@ -1,0 +1,12 @@
+# Shared ingress configuration: explicitly approved for phat-cluster.
+# All ingress nodes must have a local Traefik endpoint if more nodes are added.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    service:
+      spec:
+        externalTrafficPolicy: Local

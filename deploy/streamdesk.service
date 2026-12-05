@@ -1,0 +1,21 @@
+[Unit]
+Description=Streamdesk Twitch overlay and control room
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/bryan/projects/streamdesk
+ExecStart=/home/bryan/projects/streamdesk/bin/streamdesk -listen 127.0.0.1:8095 -data /home/bryan/projects/streamdesk/data
+Environment=STREAMDESK_STREAMER_NAME=phatanon STREAMDESK_STREAMER_ID=29918156
+Environment=STREAMDESK_BOT_NAME=phatbotslim STREAMDESK_BOT_ID=611325223
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/bryan/projects/streamdesk/data
+
+[Install]
+WantedBy=default.target

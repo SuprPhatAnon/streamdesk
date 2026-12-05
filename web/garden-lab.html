@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Garden playground · Streamdesk</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/garden-lab.css"><script src="/static/garden-common.js" defer></script><script src="/static/garden-lab.js" defer></script></head>
+<body>
+<main id="stage" aria-label="Animated garden preview">
+ <header><span class="eyebrow">STREAMDESK / PLAYGROUND</span><h1>A little room to grow.</h1><p>Your chat, with a personality of its own.</p><span class="preview-tag">LOCAL SIMULATION</span></header>
+ <div class="stage-note">The garden lives down here.<br><span>Add a friend and watch them hop.</span></div>
+ <div class="garden-jail" aria-label="Garden jail"><span>JAIL</span></div><div id="characters"></div><div class="ground"><div class="command-reference" aria-label="Command reference"></div></div>
+
+
+</main>
+<aside aria-label="Garden controls">
+ <div class="panel-title"><div><span class="eyebrow">MAKE IT YOURS</span><h2>Plant a member</h2></div><span class="leaf" aria-hidden="true">✳</span></div>
+ <p class="intro">Try the tiers, mix in roles, and build your crowd.</p>
+ <label for="member-name">Chat name <span class="optional">optional</span></label><input id="member-name" maxlength="32" placeholder="e.g. BerryNice" autocomplete="off">
+ <label for="character">Character</label><select id="character"><option value="random">Surprise me</option><option value="strawberry">Strawberry · playful</option><option value="tomato">Tomato · curious</option><option value="carrot">Carrot · confident</option><option value="eggplant">Eggplant · sly</option><option value="pumpkin">Pumpkin · bashful</option><option value="cucumber">Cucumber · sleepy</option></select>
+ <fieldset><legend>Extra roles</legend><label class="check"><input id="moderator" type="checkbox"> Moderator <span>Mallet</span></label><label class="check"><input id="vip" type="checkbox"> VIP <span>Wings</span></label></fieldset>
+ <div class="tiers"><button data-tier="chat"><span>＋ Chat member</span><small>Smallest · 48 px</small></button><button data-tier="follower"><span>＋ Follower</span><small>Growing · 57 px</small></button><button data-tier="sub"><span>＋ Subscriber</span><small>Established · 72 px</small></button><button data-tier="legend" class="legend"><span>＋ Legend · KiwiBern27</span><small>Largest · 99 px · custom kiwi</small></button></div>
+ <p class="hint">Legends use their own artwork without addons. KiwiBern27 wears her crown and carries her scepter.</p>
+ <form id="command-form">
+ <h3>Try a chat command</h3>
+ <label for="command-member">Send as</label><select id="command-member"></select>
+ <label for="command-text">Command</label><input id="command-text" maxlength="80" placeholder="!hug KiwiBern27" autocomplete="off">
+ <button type="submit">Run command</button>
+
+ </form>
+ <p class="hint">!jail [name] adds five minutes with no cooldown; omit the name to jail yourself. Pairs reunite on the same side of the fence. !change random clears a saved choice.</p>
+ <label for="jail-message">Jail arrival message</label><input id="jail-message" maxlength="300">
+ <label for="jail-extension-message">Jail extension message</label><input id="jail-extension-message" maxlength="300">
+ <p class="hint">Local message previews support {user} and {remaining}. These fields do not change your dashboard settings.</p>
+ <div class="toolbar"><button id="advance-time">Advance clock 5 minutes</button><button id="new-stream">Start new simulated stream</button></div>
+ <label for="legend-art">Legend artwork for selected member</label><input id="legend-art" type="file" accept="image/png,image/jpeg,image/gif">
+ <div class="toolbar"><button id="promote">Make selected member a legend</button><button id="demote">Remove legend status</button></div>
+ <p class="hint">Optional local artwork stays in this page. Becoming a legend clears the previous character choice.</p>
+ <button id="reset-choices" type="button">Reset saved character choices</button>
+ <div class="toolbar"><button id="pause" aria-pressed="false">Pause motion</button><button id="clear">Clear garden</button></div>
+ <label class="check names"><input id="names" type="checkbox" checked> Show names</label>
+ <div class="roster-heading"><h3>In the garden</h3><button id="demo">Load demo</button></div><ul id="roster"></ul>
+ <p id="status" role="status"></p><p class="footnote">Preview only. Nothing is sent to Twitch or your live overlay. Character choices are saved in this browser by simulated name; the roster resets on reload. Jail timers keep running while motion is paused.</p>
+ <div class="stage-footer"><span>CHAT GARDEN · LOCAL PLAYGROUND</span><span id="count" aria-live="polite">0 members</span></div>
+</aside>
+</body></html>
